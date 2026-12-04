@@ -266,7 +266,7 @@ jobs:
           npm --prefix desktop exec tauri signer sign -- dist/SHA256SUMS.txt
           test -s dist/SHA256SUMS.txt.sig
       - name: Publish GitHub Release (draft until every asset is uploaded)
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           # Draft first: releases/latest must never point at a release whose
           # latest.json or installers are still uploading. The undraft below
