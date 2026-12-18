@@ -10,37 +10,44 @@ from __future__ import annotations
 
 import json
 import re
+import tempfile
 from pathlib import Path
 from typing import Any
 
-_SAFE_ID = re.compile(r"[^A-Za-z0-9_.-]")
-
-
-def _match_dir(weather_root: Path, match_id: str) -> Path:
-    # match_ids are ``m_<hex>``/``fa_*`` style; sanitize defensively so a crafted
-    # id can never escape the weather store into another path.
-    safe = _SAFE_ID.sub("_", str(match_id))
-    return Path(weather_root) / safe
+from golavo_server.storage_paths import store_child
 
 
 def save_reading(weather_root: Path, match_id: str, reading: dict[str, Any]) -> Path:
     """Persist one reading, keyed by its ``fetched_at_utc`` so captures accumulate."""
-    fetched_at = str(reading["fetched_at_utc"])
-    directory = _match_dir(weather_root, match_id)
+    # Retain the existing filename convention for ISO timestamps.
+    stamp = re.sub(r"[:+]", "_", str(reading["fetched_at_utc"]))
+    directory = store_child(weather_root, match_id)
+    path = store_child(directory, f"{stamp}.json")
     directory.mkdir(parents=True, exist_ok=True)
-    path = directory / f"{_SAFE_ID.sub('_', fetched_at)}.json"
-    path.write_text(json.dumps(reading, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False)
+    pending = Path(temp.name)
+    try:
+        with temp:
+            json.dump(reading, temp, indent=2, sort_keys=True)
+            temp.write("\n")
+        pending.replace(path)
+    finally:
+        pending.unlink(missing_ok=True)
     return path
 
 
 def load_latest(weather_root: Path, match_id: str) -> dict[str, Any] | None:
     """The most recently fetched reading for a match, or None if none are stored."""
-    directory = _match_dir(weather_root, match_id)
+    try:
+        directory = store_child(weather_root, match_id)
+    except (OSError, ValueError):
+        return None
     if not directory.is_dir():
         return None
     latest: dict[str, Any] | None = None
-    for path in directory.glob("*.json"):
+    for entry in directory.glob("*.json"):
         try:
+            path = store_child(directory, entry.name)
             reading = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue

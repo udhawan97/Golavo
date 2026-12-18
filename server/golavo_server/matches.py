@@ -30,6 +30,8 @@ from typing import Any
 
 from golavo_core import resources
 
+from golavo_server.storage_paths import store_child
+
 # The frozen UI contract (Workstream D) pins these envelopes at 0.2.0.
 SCHEMA_VERSION = "0.2.0"
 
@@ -1224,6 +1226,19 @@ def _compute_notebook_on_demand(
     }
 
 
+def read_notebook(folder: Path, filename: str) -> dict[str, Any] | None:
+    """Use the same optional notebook boundary for match, facts and narrative reads."""
+    if not filename.startswith("fa_") or not filename.endswith(".json"):
+        return None
+    try:
+        directory = store_child(folder, "notebooks")
+        path = store_child(directory, filename)
+        notebook = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return notebook if isinstance(notebook, dict) else None
+
+
 def match_notebook(match_id: str, *, forecasts_dir: Path) -> dict[str, Any] | None:
     """The Commentator's Notebook for one match; None if the match is unknown.
 
@@ -1234,8 +1249,6 @@ def match_notebook(match_id: str, *, forecasts_dir: Path) -> dict[str, Any] | No
     build/validate failure fails closed to an honest empty envelope rather than
     500-ing the whole page.
     """
-    import json
-
     snapshot = index_snapshot()
     frame = snapshot.frame
     sel = frame.loc[frame["match_id"].astype("string") == str(match_id)]
@@ -1247,12 +1260,8 @@ def match_notebook(match_id: str, *, forecasts_dir: Path) -> dict[str, Any] | No
     by_match_id, by_fixture = artifact_links(folder)
     linked, _linked_by = _links_for_row(row, by_match_id, by_fixture)
     for summary in linked:
-        nb_path = folder / "notebooks" / f"{summary['artifact_id']}.json"
-        if nb_path.is_file():
-            try:
-                notebook = json.loads(nb_path.read_text(encoding="utf-8"))
-            except (ValueError, OSError):
-                continue
+        notebook = read_notebook(folder, f"{summary['artifact_id']}.json")
+        if notebook is not None:
             return {
                 "available": True,
                 "computed": "precomputed",
