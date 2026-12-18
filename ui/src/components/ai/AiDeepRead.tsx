@@ -153,7 +153,16 @@ export function AiDeepRead({
       }
     }
     const id = ++runId.current;
-    const jobId = newJobId();
+    let jobId: string;
+    try {
+      jobId = newJobId();
+    } catch (error) {
+      setState({
+        status: "error",
+        error: error instanceof Error ? error : new Error("Could not start the read."),
+      });
+      return;
+    }
     setState({ status: "loading", refresh, jobId });
     // The model to run (local only): an explicit override wins, else the depth's
     // assigned model, else undefined (server auto-picks). A cloud provider never

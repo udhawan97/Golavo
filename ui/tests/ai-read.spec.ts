@@ -9,6 +9,31 @@ import { expect, test } from "@playwright/test";
 
 const COCKPIT = "/#/match/m_synthetic_played_01";
 
+test("a read fails visibly before submission if secure job IDs are unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("golavo-ai-fixture", "1");
+    localStorage.setItem("golavo-ai-provider", "ollama");
+  });
+  await page.goto(COCKPIT);
+  const start = page.getByRole("button", { name: /write the read|run/i }).first();
+  await expect(start).toBeVisible();
+  const submitted: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST") submitted.push(request.url());
+  });
+  await page.evaluate(() => {
+    const blocked = () => { throw new Error("internal platform error"); };
+    Object.defineProperties(crypto, {
+      randomUUID: { value: blocked }, getRandomValues: { value: blocked },
+    });
+  });
+  await start.click();
+  await expect(page.locator(".ai-fallback")).toContainText("secure job ID");
+  await expect(page.locator(".ai-fallback")).not.toContainText("internal platform error");
+  await expect(page.locator(".ai-result")).toHaveCount(0);
+  expect(submitted).toEqual([]);
+});
+
 /** Set the fixture flag + turn AI on (Ollama) before first paint, then trigger
  *  the read so the redesigned Result renders from the sample narrative. */
 async function openRead(page: import("@playwright/test").Page, theme = "dark") {

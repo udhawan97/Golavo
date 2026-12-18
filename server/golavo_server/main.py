@@ -63,6 +63,8 @@ from golavo_server.research import store as research_store
 # schema (ValidationError, which is NOT a ValueError). A read path treats any of
 # these as "do not serve this artifact" and fails closed.
 _BAD_ARTIFACT = (ValueError, KeyError, OSError, ValidationError)
+_INDEX_UNAVAILABLE = "The match index is unavailable. Check data status."
+_STANDINGS_UNAVAILABLE = "no verified standings rule for this competition"
 
 # NB: golavo_core.calibration pulls in numpy/pandas/scipy, which cost ~25s to
 # import from the frozen onefile sidecar. It is imported lazily inside the
@@ -650,11 +652,13 @@ def get_competition_analytics(competition_id: str, as_of_utc: str | None = None)
     try:
         return analytics.get_competition_analytics(competition_id, as_of_utc=as_of_utc)
     except ValueError as exc:
-        message = str(exc)
-        status = 404 if message.startswith("unknown competition_id") else 400
-        raise HTTPException(status_code=status, detail=message) from exc
+        if str(exc).startswith("unknown competition_id"):
+            raise HTTPException(status_code=404, detail="Unknown competition.") from exc
+        raise HTTPException(
+            status_code=400, detail="Check the competition and cutoff time."
+        ) from exc
     except matches.MatchIndexUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail=_INDEX_UNAVAILABLE) from exc
 
 
 @app.get("/api/v1/competitions/{competition_id}/scorers")
@@ -669,11 +673,13 @@ def get_competition_scorers(
             competition_id, as_of_utc=as_of_utc, min_goals=min_goals
         )
     except ValueError as exc:
-        message = str(exc)
-        status = 404 if message.startswith("unknown competition_id") else 400
-        raise HTTPException(status_code=status, detail=message) from exc
+        if str(exc).startswith("unknown competition_id"):
+            raise HTTPException(status_code=404, detail="Unknown competition.") from exc
+        raise HTTPException(
+            status_code=400, detail="Check the competition, cutoff time and minimum goals."
+        ) from exc
     except matches.MatchIndexUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail=_INDEX_UNAVAILABLE) from exc
 
 
 @app.get("/api/v1/ratings/international")
@@ -684,9 +690,11 @@ def get_international_ratings(as_of_utc: str | None = None, top_n: int = 40) -> 
     try:
         return ratings.get_international_ratings(as_of_utc=as_of_utc, top_n=top_n)
     except (ValueError, TypeError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=400, detail="Check the ratings cutoff time and team limit."
+        ) from exc
     except matches.MatchIndexUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail=_INDEX_UNAVAILABLE) from exc
 
 
 @app.get("/api/v1/ratings/club/{competition_id}")
@@ -699,11 +707,17 @@ def get_club_ratings(
     try:
         return ratings.get_club_ratings(competition_id, as_of_utc=as_of_utc, top_n=top_n)
     except LookupError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        detail = "Unknown club competition."
+        if re.fullmatch(r"[a-z0-9-]{1,64}", competition_id):
+            detail = f"Unknown club competition: {competition_id}"
+        raise HTTPException(status_code=404, detail=detail) from exc
     except (ValueError, TypeError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=400,
+            detail="Select a club competition and check the cutoff time and team limit.",
+        ) from exc
     except matches.MatchIndexUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail=_INDEX_UNAVAILABLE) from exc
 
 
 @app.get("/api/v1/tournaments/worldcup-2026/outlook")
@@ -712,9 +726,9 @@ def get_world_cup_2026_outlook(as_of_utc: str | None = None) -> dict[str, Any]:
     try:
         return outlook.world_cup_2026(as_of_utc=as_of_utc)
     except (ValueError, TypeError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail="Check the outlook cutoff time.") from exc
     except matches.MatchIndexUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail=_INDEX_UNAVAILABLE) from exc
 
 
 @app.get("/api/v1/tournaments/world-cup/history")
@@ -829,11 +843,11 @@ def get_season_outlook(
     try:
         return outlook.season(competition_id, as_of_utc=as_of_utc, season_id=season)
     except ValueError as exc:
-        message = str(exc)
-        status = 404 if message.startswith("no verified standings rule") else 400
-        raise HTTPException(status_code=status, detail=message) from exc
+        if str(exc).startswith("no verified standings rule"):
+            raise HTTPException(status_code=404, detail=_STANDINGS_UNAVAILABLE) from exc
+        raise HTTPException(status_code=400, detail="Check the season and cutoff time.") from exc
     except matches.MatchIndexUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail=_INDEX_UNAVAILABLE) from exc
 
 
 @app.post("/api/v1/analytics/competitions/{competition_id}/season-scenario")
@@ -860,11 +874,13 @@ async def post_season_scenario(
             forced_results=forced,
         )
     except ValueError as exc:
-        message = str(exc)
-        status = 404 if message.startswith("no verified standings rule") else 422
-        raise HTTPException(status_code=status, detail=message) from exc
+        if str(exc).startswith("no verified standings rule"):
+            raise HTTPException(status_code=404, detail=_STANDINGS_UNAVAILABLE) from exc
+        raise HTTPException(
+            status_code=422, detail="Check the season, cutoff time and selected results."
+        ) from exc
     except matches.MatchIndexUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail=_INDEX_UNAVAILABLE) from exc
 
 
 @app.get("/api/v1/research/competitions/{competition_id}")
@@ -2905,7 +2921,9 @@ async def preview_personal_archive(request: Request) -> dict[str, Any]:
         )
         return preview
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=422, detail="Could not verify the archive. Check the file and its format."
+        ) from exc
 
 
 @app.post("/api/v1/personal/archive/restore")
@@ -2920,9 +2938,14 @@ async def restore_personal_archive(
             preview_token=preview_token,
         )
     except FileExistsError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=409, detail="Restore conflict. Preview again and confirm any replacements."
+        ) from exc
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=422,
+            detail="Could not complete the restore. Check your files and preview again.",
+        ) from exc
 
 
 @app.get("/api/v1/ledger/checkpoints")
@@ -3009,7 +3032,10 @@ def rollback_data_refresh() -> dict[str, Any]:
     except (OSError, RuntimeError, ValueError) as exc:
         raise HTTPException(
             status_code=409,
-            detail={"reason_code": "rollback_unavailable", "message": str(exc)},
+            detail={
+                "reason_code": "rollback_unavailable",
+                "message": "Rollback unavailable. Check data status and the previous refresh.",
+            },
         ) from exc
 
 
