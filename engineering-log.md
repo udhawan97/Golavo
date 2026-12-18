@@ -20,8 +20,12 @@ The required docs audit also failed on the unchanged base. After two amendment
 reviews the same claim covers only the UI and docs npm locks for the affected
 build tooling. Verify clean installs, audits, UI tests, docs build and the
 existing Pages deployment separately. Leave broader dependency upgrades to P1.
-The delivery PR on this branch records exact checks, final review, integration,
-rollback conditions and claim disposition.
+The first candidate checked resolved containment after inspecting the entry.
+Move that check ahead of entry access with a normalized, separator-bounded
+root, then retain independent link and resolved-parent checks. Verify both
+the early rejection test and the new scanner results on each changed head.
+[PR #162](https://github.com/udhawan97/Golavo/pull/162) records exact checks,
+final review, integration, rollback conditions and claim disposition.
 
 ## 2026-11-08 — CAPO handoff and coordinator selection
 

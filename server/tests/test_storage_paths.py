@@ -13,6 +13,7 @@ from golavo_server import (
     picks,
     research_pack,
     runtime,
+    storage_paths,
     weather,
     weather_source,
     weather_store,
@@ -42,6 +43,24 @@ def test_ambiguous_ids_cannot_alias_real_records(tmp_path, bad):
     with pytest.raises(picks.PickError) as caught:
         picks._draft_path(tmp_path, bad)
     assert (caught.value.status_code, caught.value.reason_code) == (404, "match_not_found")
+
+
+def test_directory_boundary_precedes_entry_inspection(tmp_path, monkeypatch):
+    # Exercise the independent directory check even if a future ID parser
+    # accidentally accepts a sibling with the same prefix.
+    root = tmp_path / "store"
+    root.mkdir()
+    sibling = tmp_path / "store-backup"
+    monkeypatch.setattr(storage_paths, "storage_name", lambda name: name)
+    original = Path.lstat
+
+    def checked_lstat(path):
+        assert path != sibling
+        return original(path)
+
+    monkeypatch.setattr(Path, "lstat", checked_lstat)
+    with pytest.raises(OSError, match="outside its parent"):
+        storage_paths.store_child(root, str(sibling))
 
 
 def test_weather_preserves_names_and_failed_replacement_preserves_bytes(tmp_path):
