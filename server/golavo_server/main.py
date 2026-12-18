@@ -198,7 +198,7 @@ def _load_artifact(path: Path) -> dict[str, Any]:
     return load_verified_artifact(path)
 
 
-def _notebook_evidence(artifact_id: str) -> tuple[list[Any], list[Any]]:
+def _notebook_evidence(artifact_path: Path) -> tuple[list[Any], list[Any]]:
     """Evidence facts + numbers from a precomputed notebook, or ((), ()) if none.
 
     The notebook sidecar is not integrity-verified (unlike the artifact), so a
@@ -207,15 +207,13 @@ def _notebook_evidence(artifact_id: str) -> tuple[list[Any], list[Any]]:
     the verified artifact alone. The sealed path keeps base pack ids (its sources
     carry richer snapshot metadata), so per-dataset scoping is off here.
     """
-    notebook_path = ARTIFACT_DIR / "notebooks" / f"{artifact_id}.json"
-    if not notebook_path.is_file():
+    notebook = matches.read_notebook(artifact_path.parent, artifact_path.name)
+    if notebook is None:
         return [], []
     from golavo_core.facts import notebook_to_evidence  # lazy: pulls the AI guards
 
     try:
-        facts, numbers, _extra = notebook_to_evidence(
-            _read_json(notebook_path), scope_datasets=False
-        )
+        facts, numbers, _extra = notebook_to_evidence(notebook, scope_datasets=False)
         return facts, numbers
     except (OSError, ValueError, KeyError, TypeError):
         return [], []
@@ -1138,14 +1136,12 @@ def forecast_facts(artifact_id: str) -> dict[str, Any]:
     empty envelope rather than fabricating facts. Coincidences that ARE present
     stay labelled so the UI can quarantine them.
     """
-    source = ARTIFACT_DIR
-    known = {path.stem for path in source.glob("fa_*.json")}
-    if artifact_id not in known:
+    known = {path.stem: path for path in ARTIFACT_DIR.glob("fa_*.json")}
+    artifact_path = known.get(artifact_id)
+    if artifact_path is None:
         raise HTTPException(status_code=404, detail="forecast not found")
-    notebook_path = source / "notebooks" / f"{artifact_id}.json"
-    if not notebook_path.is_file():
-        return {"artifact_id": artifact_id, "available": False, "notebook": None}
-    return {"artifact_id": artifact_id, "available": True, "notebook": _read_json(notebook_path)}
+    notebook = matches.read_notebook(artifact_path.parent, artifact_path.name)
+    return {"artifact_id": artifact_id, "available": notebook is not None, "notebook": notebook}
 
 
 @app.get("/api/v1/matches/search")
@@ -3280,7 +3276,7 @@ async def narrative(artifact_id: str, request: Request, background_tasks: Backgr
     # create_seal/match_narrative, so a slow narration never freezes /health or the
     # rest of the API.
     def _build_bundle() -> dict[str, Any]:
-        extra_facts, extra_numbers = _notebook_evidence(artifact_id)
+        extra_facts, extra_numbers = _notebook_evidence(path)
         return build_evidence_bundle(artifact, extra_facts=extra_facts, extra_numbers=extra_numbers)
 
     bundle = await run_in_threadpool(_build_bundle)

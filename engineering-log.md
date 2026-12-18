@@ -1,5 +1,32 @@
 # Engineering maintenance log
 
+## 2026-12-18 — CAPO sidecar storage checks
+
+**IN_PROGRESS** · CAPO run `jLto14` owns `fix/sidecar-storage-boundaries`
+from `d9db40ace5b3d8ff5006d462bcbf51dae36f8871` for this security repair
+ahead of P1. The coordinator confirmed the previous handoff closed and
+checked for overlapping work. Both four-role plan rounds completed before edits.
+
+Four disposable checks exposed gaps in handling ambiguous weather IDs and
+linked files or directories. Scope covers the sidecar's storage helper, weather
+store and refresh, pick drafts, research reader, forecast notebook routes,
+their regression tests and this entry. Keep valid filenames, seal contents,
+source attribution and atomic pick transitions unchanged. No data migration.
+Revert the source patch through review if valid stores become inaccessible.
+The original four checks and a second notebook entry point now have local
+coverage. The focused API run passed 84 tests on Python 3.12.10.
+
+The required docs audit also failed on the unchanged base. After two amendment
+reviews the same claim covers only the UI and docs npm locks for the affected
+build tooling. Verify clean installs, audits, UI tests, docs build and the
+existing Pages deployment separately. Leave broader dependency upgrades to P1.
+The first candidate checked resolved containment after inspecting the entry.
+Move that check ahead of entry access with a normalized, separator-bounded
+root, then retain independent link and resolved-parent checks. Verify both
+the early rejection test and the new scanner results on each changed head.
+[PR #162](https://github.com/udhawan97/Golavo/pull/162) records exact checks,
+final review, integration, rollback conditions and claim disposition.
+
 ## 2026-11-08 — CAPO handoff and coordinator selection
 
 - Queue: [Golavo scheduled update plan](docs/handoff/scheduled-update-plan-2026-10.md).

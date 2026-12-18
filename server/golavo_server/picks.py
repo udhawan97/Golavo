@@ -6,7 +6,6 @@ import copy
 import hashlib
 import json
 import os
-import re
 import tempfile
 import threading
 from collections.abc import Callable
@@ -29,9 +28,9 @@ from golavo_core.picks import (
 )
 
 from golavo_server import runtime
+from golavo_server.storage_paths import storage_name, store_child
 
 _PICKS_LOCK = threading.Lock()
-_SAFE_MATCH_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
 
 
 def _atomic_write_bytes(
@@ -91,14 +90,27 @@ def _parse(value: str) -> datetime:
     return (parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)).astimezone(UTC)
 
 
+def _pick_child(parent: Path, name: str) -> Path:
+    try:
+        return store_child(parent, name)
+    except OSError as exc:
+        raise PickError(500, "integrity_error", "unsafe pick storage") from exc
+
+
 def _root(ledger: Path) -> Path:
-    return Path(ledger) / "picks"
+    return _pick_child(ledger, "picks")
+
+
+def _drafts(ledger: Path) -> Path:
+    return _pick_child(_root(ledger), "drafts")
 
 
 def _draft_path(ledger: Path, match_id: str) -> Path:
-    if not _SAFE_MATCH_ID.fullmatch(str(match_id)):
-        raise PickError(404, "match_not_found", "no indexed match with that id")
-    return _root(ledger) / "drafts" / f"{match_id}.json"
+    try:
+        key = storage_name(match_id)
+    except ValueError as exc:
+        raise PickError(404, "match_not_found", "no indexed match with that id") from exc
+    return _pick_child(_drafts(ledger), f"{key}.json")
 
 
 def _locked_paths(ledger: Path) -> list[Path]:
@@ -653,9 +665,13 @@ def delete_pick(match_id: str, *, ledger: Path, now_utc: datetime | None = None)
 
 def _all_match_ids(ledger: Path) -> list[str]:
     ids: set[str] = set()
-    drafts = _root(ledger) / "drafts"
+    drafts = _drafts(ledger)
     if drafts.exists():
-        ids.update(path.stem for path in drafts.glob("*.json"))
+        for path in drafts.glob("*.json"):
+            try:
+                ids.add(storage_name(path.stem))
+            except ValueError:
+                continue  # Ignore unrelated files without breaking the valid draft list.
     for path in _locked_paths(ledger):
         try:
             ids.add(_load_locked(path)["match"]["match_id"])

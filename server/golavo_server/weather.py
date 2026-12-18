@@ -95,5 +95,10 @@ def refresh(
     except weather_source.WeatherError as exc:
         raise WeatherRefreshError(502, "fetch_failed", str(exc)) from exc
 
-    weather_store.save_reading(runtime.weather_dir(), match_id, reading)
+    try:
+        weather_store.save_reading(runtime.weather_dir(), match_id, reading)
+    except (OSError, ValueError) as exc:
+        raise WeatherRefreshError(
+            503, "weather_store_unavailable", "could not save weather reading"
+        ) from exc
     return conditions._forecast_weather(reading)
