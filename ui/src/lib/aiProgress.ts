@@ -22,18 +22,25 @@ export interface AiProgress {
   elapsed_s: number;
 }
 
-/** A job id the sidecar accepts (`^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$`). */
 /** A fresh job id in one lane's own id space.
  *
  *  The prefix is the lane, and the server checks it: a retrospective's cancel
  *  door will not stop an AI read, and vice versa. Callers name their lane rather
  *  than minting an AI id and rewriting its prefix. */
 export function newJobId(prefix: JobLanePrefix = "cl"): string {
-  const uuid =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
-  return `${prefix}-${uuid}`.slice(0, 60);
+  try {
+    if (typeof globalThis.crypto?.randomUUID === "function") {
+      return `${prefix}-${globalThis.crypto.randomUUID()}`;
+    }
+  } catch {
+    // Some webviews restrict randomUUID but still provide secure random bytes.
+  }
+  try {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    return `${prefix}-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+  } catch {
+    throw new Error("Could not create a secure job ID. Restart Golavo and try again.");
+  }
 }
 
 /** The lanes the sidecar tracks work in (golavo_server/jobs.py). */

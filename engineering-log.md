@@ -1,5 +1,21 @@
 # Engineering maintenance log
 
+## 2026-12-18 — CAPO job identifiers and API errors
+
+**IN_PROGRESS** · Run `TymlnH-S` on `fix/job-identifiers-and-api-errors`
+starts at `a1cf9a1628dda25121b2115d776e420b62bea94a` from
+[PR #162](https://github.com/udhawan97/Golavo/pull/162). Keep that delivery
+separate and recheck the integrated tree before merging this repair.
+Both four-role plan rounds preceded edits.
+
+When the browser lacks UUID support, use Web Crypto or stop before sending
+a job. Verify all three lanes and the failure UI. Keep internal exceptions
+out of analytics, archive and rollback responses while preserving status,
+access checks and recovery instructions. Verify provider references precisely
+in the capabilities, weather and research tests. No data migration, provider
+request, release workflow or model change. Revert through review if needed.
+The delivery PR records the exact checks and claim disposition.
+
 ## 2026-12-18 — CAPO sidecar storage checks
 
 **IN_PROGRESS** · CAPO run `jLto14` owns `fix/sidecar-storage-boundaries`

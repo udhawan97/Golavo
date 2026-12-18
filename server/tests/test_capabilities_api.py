@@ -18,7 +18,10 @@ def test_capabilities_exposes_honest_european_competition_contract() -> None:
     assert ucl["capabilities"]["simulation"]["status"] == "blocked"
     assert by_id["fifa-world-cup"]["capabilities"]["simulation"]["status"] == "available"
     assert body["refresh_policy"]["byok_api"] == "blocked"
-    assert "football-data.org" in body["refresh_policy"]["byok_reason"]
+    assert body["refresh_policy"]["byok_reason"] == (
+        "football-data.org remains rejected by the verified source registry; "
+        "a fresh terms review is required before an adapter can be enabled."
+    )
 
 
 def test_capabilities_is_launch_token_gated() -> None:
