@@ -25,6 +25,7 @@ def _minute(value: str | None) -> str:
 
 def world_cup_2026(*, as_of_utc: str | None = None) -> dict[str, Any]:
     """Current exact-enumeration World Cup outlook, never a ledger artifact."""
+    from golavo_core.artifacts import MIN_TEAM_MATCHES
     from golavo_core.outlook import OutlookUnavailable, world_cup_2026_outlook
 
     cutoff = _minute(as_of_utc)
@@ -33,6 +34,16 @@ def world_cup_2026(*, as_of_utc: str | None = None) -> dict[str, Any]:
         try:
             return world_cup_2026_outlook(snapshot.frame, as_of_utc=cutoff)
         except OutlookUnavailable as exc:
+            # Use the cause to select guidance, never interpolate team/exception data.
+            message = str(exc)
+            if message.startswith("A completed semifinal is level"):
+                reason = "The shootout winner is missing. Refresh when the finalists are known."
+            elif message.startswith("Insufficient pre-cutoff history"):
+                reason = f"Each team needs {MIN_TEAM_MATCHES} matches before the cutoff."
+            elif message.startswith("The pinned snapshot does not contain exactly two"):
+                reason = "The snapshot needs two resolved 2026 World Cup semifinals."
+            else:
+                reason = "The current snapshot cannot support a tournament outlook."
             return {
                 "schema_version": "0.1.0",
                 "status": "unavailable",
@@ -43,7 +54,7 @@ def world_cup_2026(*, as_of_utc: str | None = None) -> dict[str, Any]:
                 "tournament_id": "worldcup-2026",
                 "tournament_name": "2026 FIFA World Cup",
                 "as_of_utc": cutoff,
-                "reason": str(exc),
+                "reason": reason,
                 "voices": [],
                 "semifinals": [],
             }

@@ -145,8 +145,8 @@ def _pack_identity(pack_dir: Any) -> tuple[str, str | None]:
 
     try:
         descriptor = snapshot_descriptor(pack_dir)
-    except Exception as exc:  # noqa: BLE001 (provenance degrades; the request must not fail)
-        return f"unidentified: {exc}", None
+    except Exception:  # noqa: BLE001 (provenance degrades; the request must not fail)
+        return "unidentified: could not verify the pack using manifest.json", None
     digest = str(descriptor["sha256"])
     return f"{descriptor['snapshot_id']}@{digest}", digest
 
@@ -281,9 +281,10 @@ def _trust(pack_dir: Any) -> dict[str, Any]:
     try:
         summary = evaluate_pack(pack_dir)
     except Exception as exc:  # noqa: BLE001 (trust degrades; the request must not fail)
-        return _trust_unavailable(
-            "evaluation_failed", f"the {_TRUST_FOLD_ID} fold could not be recomputed: {exc}"
-        )
+        reason = f"The {_TRUST_FOLD_ID} fold could not be recomputed. Check the source pack."
+        if str(exc) == f"{_TRUST_FOLD_ID} has no rows in the pinned snapshot":
+            reason = f"{_TRUST_FOLD_ID} has no rows in the pinned snapshot."
+        return _trust_unavailable("evaluation_failed", reason)
 
     for fold in summary.get("folds", []):
         if fold.get("fold_id") == _TRUST_FOLD_ID:
@@ -320,14 +321,20 @@ def build(
         # The pack's digest — not its directory name — is the key component, so the
         # memo self-invalidates when the active pack changes under an otherwise
         # unchanged index. Every generation's pack is named "internationals".
+        # Different unreadable packs have the same public stamp. Keep the
+        # directory private to this cache key until there is a verified digest.
+        if pack.digest is None:
+            return (pack.stamp, pack.directory)
         return (pack.stamp,)
 
     def compute(snapshot: matches.IndexSnapshot) -> dict[str, Any]:
         pack = held["pack"]
         try:
             story = _story(snapshot.frame, progress, is_cancelled)
-        except RetrospectiveUnavailable as exc:
-            story = _unavailable_story(str(exc))
+        except RetrospectiveUnavailable:
+            story = _unavailable_story(
+                "This snapshot has no completed 2026 World Cup matches to look back on."
+            )
 
         result = dict(story)
         result["trust"] = _trust(pack.directory)

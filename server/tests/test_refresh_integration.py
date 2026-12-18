@@ -132,7 +132,16 @@ class FakeFetcher(refresh_sources.Fetcher):
         raise AssertionError(f"unexpected test URL: {url}")
 
 
-def test_refresh_coordinator_builds_and_activates_generation(tmp_path: Path, monkeypatch) -> None:
+@pytest.mark.parametrize("receipt_failure", [False, True])
+def test_refresh_coordinator_builds_and_activates_generation(
+    tmp_path: Path, monkeypatch, receipt_failure: bool
+) -> None:
+    from unittest.mock import Mock
+
+    append = Mock(side_effect=OSError("private receipt diagnostic"))
+    if receipt_failure:
+        monkeypatch.setattr(refresh_jobs.refresh_receipts, "append", append)
+
     refs = {
         refresh_sources.MARTJ42: "1" * 40,
         refresh_sources.WORLDCUP: "2" * 40,
@@ -194,6 +203,14 @@ def test_refresh_coordinator_builds_and_activates_generation(tmp_path: Path, mon
     state = refresh_state.load_state()
     assert state["sources"][refresh_sources.MARTJ42]["active_ref"] == refs[refresh_sources.MARTJ42]
     assert state["sources"][refresh_sources.FOOTBALL]["capability"] == "absent"
+    if receipt_failure:
+        append.assert_called_once()
+        marker = state["application_receipt_pending"]
+        assert marker["active_generation_id"] == active.name
+        assert marker["error"] and "private receipt diagnostic" not in str(state)
+        assert completed["result"]["application_receipt"] is None
+        assert completed["result"]["application_receipt_error"] == marker["error"]
+        assert "private receipt diagnostic" not in str(completed)
 
 
 def test_refresh_mode_rejects_partial_source_selection(tmp_path: Path, monkeypatch) -> None:
