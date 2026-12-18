@@ -173,10 +173,10 @@ def _current_season_pulse(
     season_id = football_season(as_of)
     try:
         rule = league_rule(competition_id)
-    except ValueError as exc:
+    except ValueError:
         return {
             "status": "unavailable",
-            "reason": str(exc),
+            "reason": "No verified standings rule is available for this competition.",
             "season": season_id,
             "teams": [],
         }
@@ -383,9 +383,9 @@ def schedule_difficulty(
     as_of = _utc(as_of_utc)
     try:
         rule = league_rule(competition_id)
-    except ValueError as exc:
+    except ValueError:
         return _difficulty_blocked(
-            f"{exc}. Without one, no fixture list can be certified complete.",
+            "A verified standings rule is required to certify the fixture list as complete.",
             required_capability="verified_standings_rule",
         )
 

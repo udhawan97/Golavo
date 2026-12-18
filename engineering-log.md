@@ -1,5 +1,20 @@
 # Engineering maintenance log
 
+## 2026-12-18 — CAPO public failure reasons
+
+**IN_PROGRESS** · Run `TymlnH-S` continues [#166](https://github.com/udhawan97/Golavo/pull/166)
+on `fix/public-failure-reasons` from `eca1eaeabc9d911d89ef6afbea30732c66d23f23`.
+Both four-role plan rounds preceded edits. The PR scan showed no findings,
+but the full main scan traced exception text through successful payloads.
+Seven synthetic probes and two authenticated notebook requests reproduced
+the problem. Check the producers of season, notebook, tournament, trust,
+archive and receipt messages, including replay from local state.
+
+Preserve unavailable states, retry behavior, checkpoint blocks and committed
+refresh or rollback outcomes. Use disposable fixtures and the full main scan
+after integration. The delivery PR records the final evidence and claim.
+Revert through review if necessary. No release or migration.
+
 ## 2026-12-18 — CAPO job identifiers and API errors
 
 **IN_PROGRESS** · Run `TymlnH-S` on `fix/job-identifiers-and-api-errors`

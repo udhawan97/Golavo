@@ -65,3 +65,35 @@ def test_world_cup_outlook_unavailable_is_a_typed_200(monkeypatch) -> None:
     response = TestClient(server_main.app).get("/api/v1/tournaments/worldcup-2026/outlook")
     assert response.status_code == 200
     assert response.json()["status"] == "unavailable"
+
+
+@pytest.mark.parametrize(
+    ("message", "hint"),
+    [
+        ("A completed semifinal is level in the match index, private details", "shootout"),
+        ("Insufficient pre-cutoff history (private details)", "matches"),
+        (
+            "The pinned snapshot does not contain exactly two resolved 2026 World Cup semifinals.",
+            "semifinals",
+        ),
+        ("private details", "snapshot"),
+    ],
+)
+def test_unavailable_outlook_uses_public_guidance(monkeypatch, message, hint):
+    from unittest.mock import Mock
+
+    from golavo_core import outlook as core
+
+    build = Mock(side_effect=core.OutlookUnavailable(message))
+    monkeypatch.setattr(core, "world_cup_2026_outlook", build)
+    outlook.reset_cache()
+    try:
+        response = TestClient(server_main.app).get("/api/v1/tournaments/worldcup-2026/outlook")
+        build.assert_called_once()
+        assert response.status_code == 200
+        assert response.json()["status"] == "unavailable"
+        assert "private details" not in response.text
+        assert hint in response.json()["reason"]
+        Draft202012Validator(SCHEMA, format_checker=FormatChecker()).validate(response.json())
+    finally:
+        outlook.reset_cache()

@@ -29,6 +29,7 @@ from golavo_server import (
 JOB_SCHEMA_VERSION = "0.1.0"
 _BACKOFF_SECONDS = (15 * 60, 60 * 60, 6 * 60 * 60, 24 * 60 * 60)
 _RECEIPT_PENDING_KEY = "application_receipt_pending"
+_RECEIPT_WARNING = "The data change took effect, but its receipt could not be saved."
 
 
 def _parse_utc(value: object) -> datetime | None:
@@ -117,12 +118,12 @@ def application_receipt_gap(
         return None
     return {
         "job_id": marker.get("job_id"),
-        "message": str(
-            marker.get("error")
-            or (
-                "the process stopped after the active pointer changed and before "
-                "receipt append was confirmed"
-            )
+        # A marker from an older version can contain a raw filesystem error.
+        "message": _RECEIPT_WARNING
+        if marker.get("error") is not None
+        else (
+            "the process stopped after the active pointer changed and before "
+            "receipt append was confirmed"
         ),
     }
 
@@ -684,10 +685,10 @@ class RefreshCoordinator:
                         manifest=manifest,
                         occurred_at_utc=pointer["activated_at_utc"],
                     )
-                except (OSError, RuntimeError, ValueError) as exc:
+                except (OSError, RuntimeError, ValueError):
                     # The active pointer is already durable; its pending marker
                     # becomes the explicit application gap.
-                    receipt_error = str(exc)
+                    receipt_error = _RECEIPT_WARNING
                 _finish_receipt_marker(marker, receipt_error)
             matches.repoint_to_refreshed()
             final_state = refresh_state.load_state()
@@ -952,8 +953,8 @@ def rollback() -> dict[str, Any]:
                 manifest=manifest,
                 occurred_at_utc=str(pointer["activated_at_utc"]),
             )
-        except (OSError, RuntimeError, ValueError) as exc:
-            receipt_error = str(exc)
+        except (OSError, RuntimeError, ValueError):
+            receipt_error = _RECEIPT_WARNING
         _finish_receipt_marker(marker, receipt_error)
     state = refresh_state.load_state()
     _sync_state_to_generation(state, manifest, str(pointer["activated_at_utc"]))

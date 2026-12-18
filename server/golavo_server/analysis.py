@@ -37,6 +37,7 @@ _ANALYSIS = matches.SnapshotReader(
 # recompute; it is never a dependency.
 _DISK_MAX = 512
 _CACHE_SCHEMA_VERSION = "0.1.0"
+_NO_KICKOFF = "This fixture has no kickoff timestamp to anchor a leak-safe cutoff."
 
 
 class _TransientFailure(Exception):
@@ -139,10 +140,13 @@ def _disk_read(
         except Exception:  # noqa: BLE001 -- a cache is untrusted and optional
             _discard(path)
             return None
-    elif envelope.get("available") is not False or analysis is not None:
+        return envelope
+    if envelope.get("available") is not False or analysis is not None:
         _discard(path)
         return None
-    return envelope
+    # Before public messages were fixed, even a correctly hashed negative
+    # record could contain an exception. Only missing kickoffs are cached.
+    return {"available": False, "reason": _NO_KICKOFF, "analysis": None}
 
 
 def _disk_write(
@@ -225,12 +229,12 @@ def match_analysis(match_id: str) -> dict[str, Any] | None:
 
         try:
             analysis = build_match_analysis(matches=frame, match_row=match_row)
-        except AnalysisUnavailable as exc:
+        except AnalysisUnavailable:
             # A stable "no kickoff" verdict is safe to cache for this exact
             # generation; a source refresh may add one, so stale work retries.
             envelope: dict[str, Any] = {
                 "available": False,
-                "reason": str(exc),
+                "reason": _NO_KICKOFF,
                 "analysis": None,
             }
         except Exception as exc:  # noqa: BLE001 (fail closed; never 500 the cockpit)
@@ -241,7 +245,11 @@ def match_analysis(match_id: str) -> dict[str, Any] | None:
             # A transient fit failure is NOT cached — retrying may succeed. Raising
             # (rather than returning) is what keeps it out of the reader's memo.
             raise _TransientFailure(
-                {"available": False, "reason": f"analysis failed: {exc}", "analysis": None}
+                {
+                    "available": False,
+                    "reason": "Analysis failed. Please try again.",
+                    "analysis": None,
+                }
             ) from exc
         else:
             envelope = {"available": True, "reason": None, "analysis": analysis}
