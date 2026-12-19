@@ -6,9 +6,16 @@ Never tag an older commit to recover a build. Older workflows may publish on tag
 
 ## Freeze and fetch
 
-1. Merge the reviewed fixes, version bump, public docs, fact sheet and release notes.
-   Check all source, security and desktop jobs on the resulting main SHA. Review
-   the workflow at that commit. Refresh Graphify and confirm a scoped query.
+1. Prepare the version with `make release-bump VERSION=x.y.z`. Run
+   `uv lock --project packaging --python 3.12.10` and inspect the diff. A
+   version-only bump should update just the local `golavo-core` and
+   `golavo-server` versions in `packaging/uv.lock`. Investigate other changes.
+   Confirm with `uv lock --project packaging --check --python 3.12.10`.
+   Check the generated citation date and version labels. Keep the previous
+   download links and distinguish source from the published version on Pages.
+   Merge the reviewed fixes, version bump, public docs, fact sheet and release
+   notes. Check all source, security and desktop jobs on the resulting main SHA.
+   Review the workflow at that commit. Refresh Graphify and confirm a scoped query.
 2. From the clean root of that checkout, dispatch **Release** on **main**, channel
    **stable**. Beta has no promotion path. A new dispatch or rerun invalidates the
    prior review. Inspect both native build logs for the updater feature, direct

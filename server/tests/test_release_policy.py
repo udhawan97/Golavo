@@ -53,6 +53,9 @@ def test_release_workflow_uses_frozen_lock_and_verifies_sbom_before_signing() ->
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
     assert "pip install" not in text
     assert text.count("uv sync --project packaging --frozen --python 3.12.10") == 3
+    # Frozen sync alone accepts stale project versions after a source version bump.
+    lock_check = "uv lock --project packaging --check --python 3.12.10"
+    assert text.index(lock_check) < text.index("uv sync --project packaging --frozen")
     assert "uv export --project packaging --frozen --format cyclonedx1.5" in text
     assert text.count("--sbom ") == 4
     assert text.index("Verify platform inventories before signing and publication") < text.index(

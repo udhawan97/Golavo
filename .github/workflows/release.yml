@@ -63,6 +63,8 @@ jobs:
         with: { version: "0.11.30" }
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with: { node-version: "22.23.2" }
+      - name: Verify the packaging lock matches the source version
+        run: uv lock --project packaging --check --python 3.12.10
       - name: Sync hash-locked release and test environment
         run: uv sync --project packaging --frozen --python 3.12.10
       - name: Guard release version and notes
