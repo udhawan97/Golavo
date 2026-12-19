@@ -319,7 +319,9 @@ def test_server_import_defers_scientific_stack(tmp_path: Path) -> None:
     cmd = (
         "import sys; import golavo_server.main; "
         "eager = {'scipy', 'pandas', 'pyarrow', 'numpy'}.intersection(sys.modules); "
-        "assert not eager, f'loaded before the server can listen: {eager}'"
+        "assert not eager, f'loaded before the server can listen: {eager}'; "
+        "import golavo_core.calibration; "
+        "assert 'scipy.stats' not in sys.modules, 'calibration loaded SciPy at startup'"
     )
     subprocess.run(
         [sys.executable, "-c", cmd],

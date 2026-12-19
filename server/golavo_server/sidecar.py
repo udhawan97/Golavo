@@ -172,7 +172,7 @@ def _watch_parent_windows(parent_pid: int, _kernel32=None) -> None:
 
 def _warm_calibration() -> None:
     """Pre-import the scientific stack so the first /calibration request does not
-    pay ~30s of numpy/pandas/scipy import time from the frozen bundle. Runs in a
+    pay the full NumPy and pandas import cost from the frozen bundle. Runs in a
     daemon thread the moment serving starts, overlapping with the user browsing
     the (dependency-light) eval summary. Best-effort: failures are swallowed and
     simply mean the first calibration call imports lazily as before."""

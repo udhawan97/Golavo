@@ -31,5 +31,16 @@ fn main() {
     println!("cargo:rerun-if-env-changed=GOLAVO_SOURCE_SHA");
     println!("cargo:rerun-if-changed=../../.git/HEAD");
     println!("cargo:rustc-env=GOLAVO_SOURCE_SHA={}", source_sha());
-    tauri_build::build()
+    tauri_build::build();
+
+    // Tauri's embed-resource links Common Controls v6 only into binary targets.
+    // The updater example uses the same Windows APIs and needs that manifest
+    // too. Reuse the MSVC resource instead of changing the shipping binary.
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
+        && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc")
+    {
+        let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+        let resource = out.join("resource.lib");
+        println!("cargo:rustc-link-arg-examples={}", resource.display());
+    }
 }
