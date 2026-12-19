@@ -79,8 +79,15 @@ function Assert-Installed([string]$Version, [string]$Phase) {
             (Test-Path -LiteralPath $sidecar -PathType Leaf)
     }
     Assert-Ledger
-    $reported = & $sidecar --version
-    if ($LASTEXITCODE -ne 0 -or "$reported" -ne $Version) {
+    $output = Join-Path $scratch "version-$Phase.txt"
+    $versionProbe = Start-Process -FilePath $sidecar -ArgumentList '--version' -PassThru `
+        -RedirectStandardOutput $output -NoNewWindow
+    if (!$versionProbe.WaitForExit(45000) -or $versionProbe.ExitCode -ne 0) {
+        throw "Installed sidecar version probe failed after $Phase"
+    }
+    $versionProbe.WaitForExit() # Flush the redirected output after the bounded wait.
+    $reported = (Get-Content -LiteralPath $output -Raw).Trim()
+    if ($reported -ne $Version) {
         throw "Unexpected sidecar version $reported"
     }
     & $sidecar --smoke
@@ -90,9 +97,9 @@ function Assert-Installed([string]$Version, [string]$Phase) {
 }
 
 function Test-Launch([string]$Phase, [bool]$ExpectRestart) {
-    $exe = (Get-InstalledApplication).FullName
-    if (!$ExpectRestart) { Start-Process -FilePath $exe }
+    if (!$ExpectRestart) { Start-Process -FilePath (Get-InstalledApplication).FullName }
     Wait-ForCondition "new launch marker after $Phase" { Test-Path -LiteralPath $ready -PathType Leaf }
+    $exe = (Get-InstalledApplication).FullName
     $running = @(Get-Process -Name 'golavo-desktop','Golavo' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -eq $exe })
     if ($running.Count -ne 1) { throw "Expected one running app after $Phase" }
@@ -125,8 +132,10 @@ Assert-Installed '0.19.0' 'signature-rejection'
 if ((Get-InstalledHashes) -ne $baseline) { throw 'Invalid signature modified the installation' }
 Invoke-Probe upgrade
 if ((Get-FileHash -LiteralPath $new).Hash -ne $newHash) { throw 'Unexpected updated payload' }
-Assert-Installed '0.20.0' 'upgrade'
+# The plugin exits before NSIS finishes writing files. A new ready marker
+# proves the restarted app actually booted before we probe the sidecar.
 Test-Launch 'automatic-restart' $true
+Assert-Installed '0.20.0' 'upgrade'
 
 # Binary rollback is manual. Uninstall this fixture only, retaining application data.
 if ($msi) { Invoke-Installer 'msiexec.exe' ('/x "' + $new + '" /qn /norestart') }
