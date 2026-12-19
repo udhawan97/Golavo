@@ -9,7 +9,6 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from scipy.stats import poisson
 
 from golavo_core.ingest import assert_no_future_rows
 from golavo_core.score_matrix import SCORE_MATRIX_RESOLUTION
@@ -301,6 +300,10 @@ class PoissonModel:
     def _matrix(
         self, home_rate: float, away_rate: float, max_goals: int = SCORE_MATRIX_RESOLUTION
     ) -> np.ndarray:
+        # Calibration also imports this module during frozen startup. Only
+        # prediction needs the distribution, after the match index is ready.
+        from scipy.stats import poisson
+
         values = np.arange(max_goals + 1)
         if self.family == "bivariate_poisson":
             shared = min(self.shared, home_rate * 0.4, away_rate * 0.4)

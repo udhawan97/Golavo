@@ -1,5 +1,17 @@
 # Engineering maintenance log
 
+## 2026-12-18 — CAPO direct updates and startup
+
+**IN_PROGRESS** · Run `8bTm62` resumes [#167](https://github.com/udhawan97/Golavo/pull/167)
+on `fix/release-dependency-security` from `a3a6168e2446561b3b6b03f6e9fdbb6c94bdb76c`
+against `1ff1965fe8badc5a0a8eee6dc4b3aaf195954260`. Both four-role plan
+rounds preceded edits. The frozen sidecar exceeded the 30 s readiness budget.
+Time cold startup and the first prediction separately. Verify the locked
+updater without ZIP on disposable Windows NSIS and MSI installations, including
+signature rejection, interruption, ledger preservation and manual rollback.
+The PR records exact results and claim release. Revert by reviewed PR if needed.
+Publication requires separate workflow review and native candidate evidence.
+
 ## 2026-12-18 — CAPO public failure reasons
 
 **IN_PROGRESS** · Run `TymlnH-S` continues [#166](https://github.com/udhawan97/Golavo/pull/166)

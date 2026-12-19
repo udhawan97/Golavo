@@ -12,8 +12,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from golavo_core.artifacts import load_verified_artifact
-
 from golavo_server import runtime
 
 SCHEMA_VERSION = "0.2.0"
@@ -247,6 +245,8 @@ def _status_unlocked(ledger: Path) -> dict[str, Any]:
 
 
 def create(ledger: Path) -> dict[str, Any]:
+    from golavo_core.artifacts import load_verified_artifact
+
     with runtime.USER_STATE_LOCK:
         with _LOCK:
             ledger = Path(ledger)

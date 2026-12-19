@@ -16,13 +16,21 @@ Build and release tooling for the desktop application.
   Releases. Enabled only when `TAURI_SIGNING_PRIVATE_KEY` is present (then
   `build.sh` adds `--features updater --config src-tauri/tauri.updater.conf.json`).
 
+The release feed supplies direct Windows NSIS and MSI installers and a macOS
+app tarball. The updater keeps Rustls and signature checks. Legacy Windows ZIP
+updates are unsupported. On same-repository PRs the desktop jobs use separate
+disposable Windows runners to test the signed v0.19.0 → v0.20.0 installers,
+interruption, signature rejection and manual reinstall. These historical tests
+do not qualify new release bytes. Never run the install script on a personal PC.
+
 Outputs land in `packaging/out/` (gitignored) and are uploaded as release assets.
 
 ## Notes
 
-- The sidecar is a ~73MB onefile (it embeds numpy/pandas/scipy/pyarrow). It
-  self-extracts on first launch; heavy imports are deferred and warmed in the
-  background so the shell's `/health` gate passes in well under a second.
+- The one-file sidecar self-extracts on each launch. The server defers the
+  scientific imports until background warm-up or first use. Check both health and index
+  readiness with the frozen binary's `--smoke` command. Also time the first
+  analysis, which may still pay the scientific import cost.
 - `build.sh` copies the frozen sidecar to
   `desktop/src-tauri/binaries/golavo-sidecar-<target-triple>` (with `.exe` on
   Windows) — the name Tauri's `externalBin` resolver expects.
