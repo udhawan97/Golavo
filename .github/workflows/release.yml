@@ -1,11 +1,8 @@
 name: Release
 
-# Stable releases build from a v* tag; a manual dispatch can cut a beta build
-# (artifacts only — publish is tag-gated, so betas never touch GitHub Releases
-# or the updater's releases/latest endpoint).
+# Package only. The owner promotes the verified archive without rebuilding it.
+# See packaging/RELEASE_ACCEPTANCE.md. A tag must never trigger a rebuild.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
     inputs:
       channel:
@@ -16,6 +13,9 @@ on:
 
 jobs:
   prepare:
+    if: >-
+      github.repository == 'udhawan97/Golavo' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -27,21 +27,27 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.12.10" }
       - id: meta
-        name: Resolve version & channel
+        name: Resolve committed version and channel
+        env:
+          CHANNEL: ${{ inputs.channel }}
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
-            echo "channel=stable" >> "$GITHUB_OUTPUT"
-          else
-            echo "version=0.0.0-beta.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
-            echo "channel=${{ inputs.channel }}" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Guard — tag must match the committed version
-        if: startsWith(github.ref, 'refs/tags/v')
-        # The updater compares the version compiled into tauri.conf.json, so a
-        # tag that outruns the committed version would ship a binary that can
-        # never see its own successor. Bump first (make release-bump), then tag.
-        run: python3 scripts/bump_version.py --check "${GITHUB_REF#refs/tags/}"
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          case "$CHANNEL" in
+            stable)
+              VERSION="$(python3 -c 'import json; print(json.load(open("desktop/src-tauri/tauri.conf.json"))["version"])')"
+              [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+              python3 scripts/bump_version.py --check "$VERSION"
+              EXISTING="$(git ls-remote --tags origin "refs/tags/v$VERSION")"
+              test -z "$EXISTING"
+              ;;
+            beta) VERSION="0.0.0-beta.${GITHUB_RUN_NUMBER}" ;;
+            *) exit 1 ;;
+          esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
 
   preflight:
     needs: prepare
@@ -60,7 +66,7 @@ jobs:
       - name: Sync hash-locked release and test environment
         run: uv sync --project packaging --frozen --python 3.12.10
       - name: Guard release version and notes
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: needs.prepare.outputs.channel == 'stable'
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
@@ -104,6 +110,7 @@ jobs:
           npm --prefix docs-site run build
 
   build:
+    if: github.run_attempt == 1
     needs: [prepare, preflight]
     permissions:
       contents: read
@@ -125,11 +132,11 @@ jobs:
           if [ -f desktop/tauri.conf.json ] || [ -f desktop/src-tauri/tauri.conf.json ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Desktop shell not scaffolded yet (Phase 4). Skipping platform build."
+            echo "::error::Missing desktop shell"
+            exit 1
           fi
-      - name: Guard — stable releases must be able to sign updates
-        if: steps.guard.outputs.ready == 'true' && startsWith(github.ref, 'refs/tags/v')
+      - name: Guard — stable candidates must be able to sign updates
+        if: steps.guard.outputs.ready == 'true' && needs.prepare.outputs.channel == 'stable'
         shell: bash
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -189,7 +196,7 @@ jobs:
         shell: bash
         run: uv run --project packaging --frozen bash packaging/build.sh "${{ matrix.target }}"
         env:
-          # Updater signing is REQUIRED for stable tags (guard above); Apple
+          # Updater signing is REQUIRED for stable candidates (guard above); Apple
           # code-signing/notarization stays optional — Tauri skips each step
           # when its secret is empty.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -208,15 +215,11 @@ jobs:
           path: packaging/out/**
           if-no-files-found: error
 
-  publish:
+  assemble:
     needs: [prepare, build]
     permissions:
-      contents: write
-    # Tag-gated AND requires every build leg green: a half-shipped release would
-    # publish a latest.json whose missing platform makes update checks error out
-    # on that platform (the plugin resolves URLs for the current platform
-    # unconditionally). No release beats a broken one.
-    if: startsWith(github.ref, 'refs/tags/v')
+      contents: read
+    if: needs.prepare.outputs.channel == 'stable' && github.run_attempt == 1
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -246,7 +249,7 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          TAG="${GITHUB_REF#refs/tags/}"
+          TAG="v${VERSION}"
           # Per-leg checksum files are superseded by the merged SHA256SUMS.txt.
           rm -f dist/SHA256SUMS-*
           uv run --project packaging --frozen python scripts/make_update_manifest.py generate \
@@ -260,25 +263,16 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           cd dist
-          sha256sum * > ../SHA256SUMS.txt && mv ../SHA256SUMS.txt .
+          sha256sum -- * > ../SHA256SUMS.txt && mv ../SHA256SUMS.txt .
           cd ..
           npm --prefix desktop ci
           npm --prefix desktop exec tauri signer sign -- dist/SHA256SUMS.txt
           test -s dist/SHA256SUMS.txt.sig
-      - name: Publish GitHub Release (draft until every asset is uploaded)
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+      - name: Hold the signed candidate for native acceptance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          # Draft first: releases/latest must never point at a release whose
-          # latest.json or installers are still uploading. The undraft below
-          # makes the cutover atomic.
-          draft: true
-          # Stable tags publish as REAL releases — the updater endpoint
-          # (releases/latest/download/latest.json) skips prereleases entirely.
-          prerelease: ${{ needs.prepare.outputs.channel != 'stable' }}
-          generate_release_notes: false
-          body_path: docs/releases/v${{ needs.prepare.outputs.version }}.md
-          files: dist/**
-      - name: Undraft — atomic cutover for releases/latest
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release edit "${GITHUB_REF#refs/tags/}" --draft=false
+          name: golavo-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/**
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

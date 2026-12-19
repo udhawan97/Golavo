@@ -124,9 +124,9 @@ The bundle and a per-target `SHA256SUMS-<target>` land in `packaging/out/`:
   updater-signing key is present. The unpacked `.app` remains under Tauri's target bundle tree.
 - **Windows** — an `.msi` (WiX) and an `-setup.exe` (NSIS) installer.
 
-CI (`.github/workflows/release.yml`) builds these on native macOS and Windows
-runners for every `v*` tag, assembles the update manifest, and publishes the
-release atomically (draft until every asset is uploaded).
+The Release workflow builds on native macOS and Windows runners. Maintainers
+[test the signed candidate](/Golavo/updates-rollback/#for-maintainers) before
+promoting those same files to the stable release.
 
 ## Signing & notarization
 

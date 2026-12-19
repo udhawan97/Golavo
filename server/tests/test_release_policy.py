@@ -45,7 +45,7 @@ def test_release_permissions_are_job_local_and_least_privilege() -> None:
         "prepare": {"contents": "read"},
         "preflight": {"contents": "read"},
         "build": {"contents": "read"},
-        "publish": {"contents": "write"},
+        "assemble": {"contents": "read"},
     }
 
 
@@ -107,3 +107,26 @@ def test_signed_tauri_build_forwards_locked_to_the_cargo_runner() -> None:
     assert build.index('BUILD_ARGS+=(--features updater') < build.index(invocations[0])
     assert "uv run --project packaging --frozen bash packaging/build.sh" in workflow
     assert "TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}" in workflow
+
+
+def test_release_workflow_can_only_stage_new_main_candidates() -> None:
+    text = WORKFLOW_PATH.read_text(encoding="utf-8")
+    workflow = yaml.safe_load(text)
+    # PyYAML treats the unquoted YAML 1.1 key 'on' as True.
+    assert set(workflow.get("on", workflow.get(True))) == {"workflow_dispatch"}
+    jobs = workflow["jobs"]
+    assert "github.ref == 'refs/heads/main'" in jobs["prepare"]["if"]
+    assert "github.event_name == 'workflow_dispatch'" in jobs["prepare"]["if"]
+    for name in ("prepare", "build", "assemble"):
+        assert "github.run_attempt == 1" in jobs[name]["if"]
+    assert jobs["build"]["needs"] == ["prepare", "preflight"]
+    assert jobs["assemble"]["needs"] == ["prepare", "build"]
+    assert "needs.prepare.outputs.channel == 'stable'" in jobs["assemble"]["if"]
+    assert 'test -z "$EXISTING"' in text
+    assert 'TAG="v${VERSION}"' in text
+    assert "TAURI_SIGNING_PRIVATE_KEY secret is not configured" in text
+    assert "gh release" not in text and "action-gh-release" not in text
+    hold = jobs["assemble"]["steps"][-1]
+    assert hold["uses"].startswith("actions/upload-artifact@")
+    assert hold["with"]["name"] == "golavo-candidate-${{ github.run_id }}-${{ github.run_attempt }}"
+    assert hold["with"]["if-no-files-found"] == "error"
