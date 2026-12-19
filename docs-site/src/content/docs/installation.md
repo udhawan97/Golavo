@@ -77,8 +77,8 @@ first — see [Updates & rollback](/Golavo/updates-rollback/).
 When an automatic or manual check finds a newer stable GitHub release, Golavo shows
 a visible in-app notification and keeps an **Update available** button in the header
 until you review, install, or skip that version. The macOS and Windows installers linked
-from the website are release builds with this updater compiled in; the stable release
-workflow refuses to publish them if updater signing is unavailable.
+from the website include this updater. The stable release workflow stops before packaging
+if updater signing is unavailable. Publishing requires a separate review of the signed files.
 
 **Coming from v0.1.0 or v0.2.0?** Those builds predate the updater — download and install
 the current version manually once; it's in-app from then on.
@@ -124,9 +124,9 @@ The bundle and a per-target `SHA256SUMS-<target>` land in `packaging/out/`:
   updater-signing key is present. The unpacked `.app` remains under Tauri's target bundle tree.
 - **Windows** — an `.msi` (WiX) and an `-setup.exe` (NSIS) installer.
 
-CI (`.github/workflows/release.yml`) builds these on native macOS and Windows
-runners for every `v*` tag, assembles the update manifest, and publishes the
-release atomically (draft until every asset is uploaded).
+The Release workflow builds on native macOS and Windows runners. Maintainers
+[test the signed candidate](/Golavo/updates-rollback/#for-maintainers) before
+promoting those same files to the stable release.
 
 ## Signing & notarization
 

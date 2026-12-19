@@ -168,6 +168,16 @@ fi
 # separate CI test invocation.
 ( cd desktop && npx tauri "${BUILD_ARGS[@]}" -- --locked )
 
+# Bind the actual successful invocation and resolved target features to the
+# inventory that will be covered by the signed checksum list.
+if [[ "${GOLAVO_RELEASE_CHANNEL:-}" == stable ]]; then
+  python scripts/release_inventory.py validate --require-build \
+    --source-sha "$GOLAVO_SOURCE_SHA" --target "$TARGET" \
+    --sbom "packaging/out/release-sbom-${TARGET}.cdx.json" \
+    --input "packaging/out/release-inventory-${TARGET}.json" \
+    --record-build "${BUILD_ARGS[@]}"
+fi
+
 # Tauri re-signs bundled external binaries after the standalone PyInstaller
 # smoke job has run. Verify the final macOS bundle itself: a signature can be
 # structurally valid yet fail at launch if hardened library validation rejects

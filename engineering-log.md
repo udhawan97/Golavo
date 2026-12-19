@@ -27,6 +27,17 @@ refresh or rollback outcomes. Use disposable fixtures and the full main scan
 after integration. The delivery PR records the final evidence and claim.
 Revert through review if necessary. No release or migration.
 
+## 2026-12-18 — CAPO stable publication hold
+
+**IN_PROGRESS** · Run `8bTm62-P` on `fix/hold-signed-release` from
+`1ff1965fe8badc5a0a8eee6dc4b3aaf195954260`. The tag workflow undrafted
+immediately after upload. Both plan rounds preceded changes. Keep release
+packaging read-only, verify the accepted bytes and exercise failed and
+uncertain writes without publishing. The delivery PR records final evidence
+and claim status. Follow [native acceptance](packaging/RELEASE_ACCEPTANCE.md)
+after source integration. Keep v0.20.0 current on any failure. Repair through
+review without restoring automatic publication.
+
 ## 2026-12-18 — CAPO job identifiers and API errors
 
 **IN_PROGRESS** · Run `TymlnH-S` on `fix/job-identifiers-and-api-errors`

@@ -85,27 +85,18 @@ protects your data; it does not (yet) roll back the executable.
 
 The updater signing key is **fatal if lost** — installed apps could never
 accept another update — so it is escrowed offline and in the repository's CI
-secrets (`TAURI_SIGNING_PRIVATE_KEY`). The release workflow refuses to cut a
-stable release without it, and refuses a tag whose version doesn't match the
-committed one (`scripts/bump_version.py --check`).
+secrets (`TAURI_SIGNING_PRIVATE_KEY`). Stable packaging stops if the signing
+key is missing.
 
 ## For maintainers
 
-Releasing:
+After the version bump and release notes land on main, dispatch the Release
+workflow on main with the stable channel. It runs preflight checks and retains
+the signed packages for review. The previous stable release stays available.
 
-```bash
-make release-bump VERSION=0.2.0   # sync all version spots
-git commit -am "release: v0.2.0" && git tag v0.2.0 && git push --tags
-```
-
-CI first runs the full Python, determinism, provenance, license-isolation, UI and
-docs gates. Only then does it build both platforms, assemble and validate `latest.json`
-(`scripts/make_update_manifest.py`), publishes everything as a **draft**, and
-only then flips it live — the update endpoint never sees a half-uploaded
-release. Stable tags publish as real (non-pre-) releases; `workflow_dispatch`
-beta builds never publish at all.
-
-Exercise the full flow locally before a release with
-`scripts/test-updater-local.sh` (builds the current + a bumped version, serves
-them over loopback, and walks you through the checklist, including the
-tampered-signature rejection test).
+Follow the [release acceptance guide](https://github.com/udhawan97/Golavo/blob/main/packaging/RELEASE_ACCEPTANCE.md)
+to verify the exact downloads on macOS and Windows. Reviewers check each
+installer, updater and recovery path. The acceptance tag binds that evidence
+to the source. Publishing uses the same verified files and checks every draft
+asset before making the release public. Beta builds remain workflow artifacts.
+Never tag a historical commit for testing. Older workflows may publish automatically.

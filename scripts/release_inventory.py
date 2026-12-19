@@ -9,6 +9,7 @@ import importlib.metadata
 import json
 import platform
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -184,9 +185,69 @@ def build_inventory(
     }
 
 
+def recorded_features(repo: Path, target: str, arguments: list[str]) -> dict:
+    """Capture the resolved updater graph using the target and flags just passed to Tauri."""
+    flags = [arguments[i + 1] for i, arg in enumerate(arguments[:-1]) if arg == "--features"]
+    if flags != ["updater"]:
+        raise ValueError("Expected the signed updater build")
+    lines = subprocess.check_output(
+        [
+            "cargo",
+            "tree",
+            "--locked",
+            "--manifest-path",
+            "desktop/src-tauri/Cargo.toml",
+            "--target",
+            target,
+            "--features",
+            flags[0],
+            "--edges",
+            "normal,build",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}|{f}",
+        ],
+        cwd=repo,
+        text=True,
+    ).splitlines()
+    resolved = {}
+    for line in lines:
+        name, _, features = line.removesuffix(" (*)").partition("|")
+        if name.startswith(("golavo-desktop v", "tauri-plugin-updater v")):
+            resolved[name.split()[0]] = sorted(features.split(","))
+    return {"args": arguments, "resolved": resolved}
+
+
+def validate_build(build: dict, target: str) -> None:
+    prefix = ["build", "--target", target]
+    suffix = ["--features", "updater", "--config", "src-tauri/tauri.updater.conf.json"]
+    allowed = [prefix + suffix]
+    if target == "aarch64-apple-darwin":
+        allowed.append(prefix + ["--config", "src-tauri/tauri.adhoc.conf.json"] + suffix)
+    if (
+        not isinstance(build, dict)
+        or build.get("args") not in allowed
+        or build.get("resolved")
+        != {
+            "golavo-desktop": ["default", "updater"],
+            "tauri-plugin-updater": ["rustls-tls"],
+        }
+    ):
+        raise ValueError("Missing or unexpected signed build features or configuration")
+
+
 def validate_inventory(
-    payload: dict[str, Any], repo: Path, *, source_sha: str, target: str, sbom: Path
+    payload: dict[str, Any],
+    repo: Path,
+    *,
+    source_sha: str,
+    target: str,
+    sbom: Path,
+    require_build: bool = False,
 ) -> None:
+    if require_build or "build" in payload:
+        validate_build(payload.get("build"), target)
     if payload.get("schema_version") != SCHEMA_VERSION:
         raise ValueError("release inventory schema is unsupported")
     if payload.get("source_sha") != source_sha or payload.get("target") != target:
@@ -225,6 +286,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--source-sha", required=True)
     parser.add_argument("--target", required=True)
     parser.add_argument("--sbom", type=Path, required=True)
+    parser.add_argument("--record-build", nargs=argparse.REMAINDER)
+    parser.add_argument("--require-build", action="store_true")
     return parser
 
 
@@ -235,12 +298,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode == "generate":
         if args.output is None:
             raise SystemExit("--output is required for generate")
-        payload = build_inventory(
-            repo, source_sha=args.source_sha, target=args.target, sbom=sbom
-        )
-        validate_inventory(
-            payload, repo, source_sha=args.source_sha, target=args.target, sbom=sbom
-        )
+        payload = build_inventory(repo, source_sha=args.source_sha, target=args.target, sbom=sbom)
+        validate_inventory(payload, repo, source_sha=args.source_sha, target=args.target, sbom=sbom)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
             json.dumps(payload, sort_keys=True, indent=2) + "\n", encoding="utf-8"
@@ -249,9 +308,22 @@ def main(argv: list[str] | None = None) -> int:
         if args.input is None:
             raise SystemExit("--input is required for validate")
         payload = json.loads(args.input.read_text(encoding="utf-8"))
+        if args.record_build is not None:
+            if "build" in payload:
+                raise ValueError("Cannot replace build evidence")
+            payload["build"] = recorded_features(repo, args.target, args.record_build)
         validate_inventory(
-            payload, repo, source_sha=args.source_sha, target=args.target, sbom=sbom
+            payload,
+            repo,
+            source_sha=args.source_sha,
+            target=args.target,
+            sbom=sbom,
+            require_build=args.require_build,
         )
+        if args.record_build is not None:
+            args.input.write_text(
+                json.dumps(payload, sort_keys=True, indent=2) + "\n", encoding="utf-8"
+            )
     return 0
 
 
