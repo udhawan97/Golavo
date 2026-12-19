@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import socket
+import subprocess
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -310,3 +312,19 @@ def test_shutdown_schedules_exit_and_flushes_the_response(monkeypatch) -> None:
     import os
 
     assert scheduled and scheduled[0][1] is os._exit and scheduled[0][2] == (0,)
+
+
+def test_server_import_defers_scientific_stack(tmp_path: Path) -> None:
+    # An in-process import could pass because another test already loaded the model.
+    cmd = (
+        "import sys; import golavo_server.main; "
+        "eager = {'scipy', 'pandas', 'pyarrow', 'numpy'}.intersection(sys.modules); "
+        "assert not eager, f'loaded before the server can listen: {eager}'"
+    )
+    subprocess.run(
+        [sys.executable, "-c", cmd],
+        cwd=tmp_path,
+        env={**os.environ, "GOLAVO_DATA_DIR": str(tmp_path / "ledger"), "GOLAVO_NO_RESEARCH": "1"},
+        check=True,
+        timeout=60,
+    )

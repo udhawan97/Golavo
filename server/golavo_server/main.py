@@ -18,7 +18,6 @@ from typing import Any
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from golavo_core.proof import build_forecast_proof, verify_forecast_proof
 from golavo_core.resources import resource
 from jsonschema import ValidationError
 from starlette.concurrency import run_in_threadpool
@@ -66,11 +65,8 @@ _BAD_ARTIFACT = (ValueError, KeyError, OSError, ValidationError)
 _INDEX_UNAVAILABLE = "The match index is unavailable. Check data status."
 _STANDINGS_UNAVAILABLE = "no verified standings rule for this competition"
 
-# NB: golavo_core.calibration pulls in numpy/pandas/scipy, which cost ~25s to
-# import from the frozen onefile sidecar. It is imported lazily inside the
-# calibration handler so /health, /forecasts and /eval/summary — and thus the
-# desktop shell's readiness gate and window — come up in a couple of seconds.
-
+# Proofs, artifacts and calibration load the scientific stack. Keep them local
+# to their handlers so the shell can reach /health during background warm-up.
 app = FastAPI(title="Golavo", version=__version__)
 
 
@@ -1111,6 +1107,8 @@ def get_forecast(artifact_id: str) -> dict[str, Any]:
 @app.get("/api/v1/forecasts/{artifact_id}/proof")
 def forecast_proof(artifact_id: str) -> JSONResponse:
     """Export a deterministic, offline-verifiable forecast lineage bundle."""
+    from golavo_core.proof import build_forecast_proof
+
     known_paths = {path.stem: path for path in ARTIFACT_DIR.glob("fa_*.json")}
     path = known_paths.get(artifact_id)
     if path is None:
@@ -1128,6 +1126,8 @@ def forecast_proof(artifact_id: str) -> JSONResponse:
 @app.post("/api/v1/proofs/verify")
 async def verify_portable_proof(request: Request) -> dict[str, Any]:
     """Verify a bounded portable proof without writing it to disk."""
+    from golavo_core.proof import verify_forecast_proof
+
     body = await _bounded_body(request, maximum=1024 * 1024, label="proof")
     try:
         proof = json.loads(body)
