@@ -598,7 +598,7 @@ def test_unavailable_story_returns_a_typed_envelope_even_when_trust_blows_up(
 
     def story(frame, progress, is_cancelled):
         raise RetrospectiveUnavailable(
-            "This snapshot has no completed 2026 World Cup matches to look back on."
+            "This snapshot has no completed 2026 World Cup matches to look back on. private details"
         )
 
     def evaluate(pack_dir):
@@ -618,6 +618,7 @@ def test_unavailable_story_returns_a_typed_envelope_even_when_trust_blows_up(
 
     assert result["status"] == "unavailable"
     assert "no completed 2026 World Cup matches" in result["reason"]
+    assert "private details" not in result["reason"]
     assert result["trust"]["status"] == "unavailable"
     assert result["trust"]["cause"] == "evaluation_failed"
     assert result["provenance"]["pack"] == "sp_deadbeef@" + "c" * 64
@@ -1153,3 +1154,23 @@ def test_a_late_fail_never_overwrites_a_cancelled_retrospective_job() -> None:
     assert payload["state"] == "cancelled"
     assert "error" not in payload
     jobs.store()._jobs.pop(job_id, None)
+
+
+def test_safe_unknown_stamp_does_not_share_trust_across_pack_directories(monkeypatch):
+    _FakeIndex().install(monkeypatch)
+    seen = []
+
+    def trust(directory):
+        seen.append(directory)
+        return server_retrospective._trust_unavailable("evaluation_failed", "Check the pack.")
+
+    monkeypatch.setattr(server_retrospective, "_trust", trust)
+    monkeypatch.setattr(server_retrospective, "_story", lambda *_: _story_envelope())
+    first = Path("/one/internationals")
+    second = Path("/two/internationals")
+    for directory in (first, first, second):
+        pack = server_retrospective.PackSnapshot(directory, "unidentified: check manifest", None)
+        result = server_retrospective.build(resolve_pack=lambda pack=pack: pack)
+        assert result["provenance"]["snapshot_agreement"]["status"] == "unverified"
+        assert str(directory) not in str(result)
+    assert seen == [first, second]

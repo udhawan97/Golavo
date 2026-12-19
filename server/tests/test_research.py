@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from golavo_server.research import capture, extract, policy, settings, store, wikidata, wikipedia
@@ -167,8 +168,10 @@ def test_discovery_is_allowlisted_and_duckduckgo_free(
     monkeypatch.delenv("GOLAVO_NO_RESEARCH", raising=False)
 
     def fake_fetch(url: str) -> bytes:
-        if "en.wikipedia.org" in url:
+        endpoint = urlsplit(url)._replace(query="").geturl()
+        if endpoint == "https://en.wikipedia.org/w/api.php":
             return json.dumps({"query": {"search": [{"title": "France"}]}}).encode()
+        assert endpoint == "https://www.wikidata.org/w/api.php"
         return json.dumps(
             {"search": [{"id": "Q142", "label": "France", "description": "country"}]}
         ).encode()

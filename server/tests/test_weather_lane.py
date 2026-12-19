@@ -73,7 +73,7 @@ def test_fetch_picks_the_hour_nearest_kickoff_and_labels_context_only() -> None:
     assert reading["weather_code"] == 61
     assert reading["fetched_at_utc"] == "2026-08-01T09:00:00Z"
     assert reading["kickoff_utc"] == "2026-08-16T19:00:00Z"
-    assert "open-meteo.com" in reading["attribution_url"]
+    assert reading["attribution_url"] == "https://open-meteo.com/"
 
 
 def test_fetch_builds_a_keyless_allowlisted_url() -> None:
@@ -142,7 +142,7 @@ def test_a_pre_kickoff_capture_becomes_a_forecast_card(tmp_path, monkeypatch) ->
     assert ctx["source_id"] == "open-meteo"
     assert ctx["temperature_2m_c"] == 26.4
     assert ctx["model_input"] is False
-    assert "open-meteo.com" in ctx["attribution_url"]
+    assert ctx["attribution_url"] == "https://open-meteo.com/"
     # Both variants must satisfy the additive conditions-snapshot weather schema.
     _validate_weather(ctx)
 

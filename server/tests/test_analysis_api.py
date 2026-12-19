@@ -484,3 +484,46 @@ def test_source_mode_writes_no_disk_cache(client, monkeypatch):
     monkeypatch.setattr(runtime, "analysis_cache_dir", lambda: None)
     body = client.get("/api/v1/matches/m_target/analysis").json()
     assert body["available"] is True  # still works, memo-only
+
+
+@pytest.mark.parametrize("transient", [False, True])
+def test_unavailable_notebook_hides_diagnostics_across_retries(
+    cached_client, monkeypatch, transient
+):
+    from unittest.mock import Mock
+
+    from golavo_core import analysis as core
+
+    client, cache_dir, _ = cached_client
+    monkeypatch.setenv("GOLAVO_TOKEN", "disposable")
+    client.headers.update({"x-golavo-token": "disposable"})
+    failure = RuntimeError if transient else core.AnalysisUnavailable
+    build = Mock(side_effect=failure("private fit details"))
+    monkeypatch.setattr(core, "build_match_analysis", build)
+    url = "/api/v1/matches/m_target/analysis"
+
+    first = client.get(url)
+    build.assert_called_once()
+    assert first.status_code == 200
+    body = first.json()
+    assert body["available"] is False and body["analysis"] is None
+    assert "private fit details" not in first.text
+    if transient:
+        assert "try again" in body["reason"]
+        assert not list(cache_dir.glob("an_*.json"))
+        assert client.get(url).json() == body
+        assert build.call_count == 2
+        return
+
+    assert "kickoff" in body["reason"]
+    # An older record can have a valid digest and still contain internal text.
+    (path,) = cache_dir.glob("an_*.json")
+    record = json.loads(path.read_bytes())
+    record["envelope"]["reason"] = "old diagnostic"
+    payload = server_analysis._canonical_bytes(record["envelope"])
+    record["payload_sha256"] = hashlib.sha256(payload).hexdigest()
+    path.write_text(json.dumps(record), encoding="utf-8")
+    matches.reset_cache()
+    server_analysis.reset_cache()
+    assert client.get(url).json() == body
+    build.assert_called_once()

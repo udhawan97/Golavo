@@ -822,9 +822,9 @@ def _inspect_archive_unlocked(
         try:
             _checkpoint_overlay_status(content, ledger=ledger)
         except (OSError, ValueError, KeyError) as exc:
-            restore_blocked_reason = (
-                "restore would leave the local checkpoint chain invalid: " + str(exc)
-            )
+            restore_blocked_reason = "restore would leave the local checkpoint chain invalid"
+            if str(exc) == "checkpoint directory is unsafe":
+                restore_blocked_reason += " because the checkpoint directory is unsafe"
         preview = {
             "schema_version": manifest_version,
             "verified": True,
