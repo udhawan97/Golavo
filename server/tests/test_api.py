@@ -260,3 +260,36 @@ def test_calibration_route_is_honest_about_an_empty_ledger(monkeypatch, tmp_path
     assert body["counts"]["sealed"] == 0
     assert body["running"] is None
     assert body["chains"] == []
+
+
+def test_proof_loading_and_verification_stay_off_the_event_loop(monkeypatch) -> None:
+    import asyncio
+    import sys
+
+    calls = []
+
+    def record(step):
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            calls.append(step)
+        else:
+            raise AssertionError(f"{step} stalled the server event loop")
+
+    class ColdProof:
+        @property
+        def verify_forecast_proof(self):
+            record("import")
+
+            def verify(proof):
+                record("verify")
+                return {"verified": False}
+
+            return verify
+
+    monkeypatch.setitem(sys.modules, "golavo_core.proof", ColdProof())
+    with TestClient(server_main.app) as client:
+        assert client.post("/api/v1/proofs/verify", content=b" " * 1048577).status_code == 413
+        assert not calls
+        assert client.post("/api/v1/proofs/verify", json={}).json() == {"verified": False}
+    assert calls == ["import", "verify"]

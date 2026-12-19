@@ -1126,14 +1126,19 @@ def forecast_proof(artifact_id: str) -> JSONResponse:
 @app.post("/api/v1/proofs/verify")
 async def verify_portable_proof(request: Request) -> dict[str, Any]:
     """Verify a bounded portable proof without writing it to disk."""
-    from golavo_core.proof import verify_forecast_proof
-
     body = await _bounded_body(request, maximum=1024 * 1024, label="proof")
+    return await run_in_threadpool(_verify_portable_proof, body)
+
+
+def _verify_portable_proof(body: bytes) -> dict[str, Any]:
+    # In a cold frozen app, loading the verifier can wait for the index warm-up.
     try:
         proof = json.loads(body)
         if not isinstance(proof, dict):
             raise ValueError("proof must be a JSON object")
         personal_archive._check_depth(proof)  # bounded before recursive schema validation
+        from golavo_core.proof import verify_forecast_proof
+
         return verify_forecast_proof(proof)
     except (ValueError, KeyError, ValidationError, RecursionError) as exc:
         raise HTTPException(
