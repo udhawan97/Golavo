@@ -109,21 +109,33 @@ jobs:
           fi
 
   desktop-check:
-    name: desktop shell (cargo test)
-    runs-on: macos-latest
+    name: ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-latest, label: 'desktop shell (cargo test)', installer: ''}
+          - {os: windows-latest, label: 'desktop shell (Windows NSIS)', installer: nsis}
+          - {os: windows-latest, label: 'desktop shell (Windows MSI)', installer: msi}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
       # tauri-build checks frontendDist (../../ui/dist) at build time, so the UI
       # bundle must exist before the Rust crate is type-checked.
       - name: Build the UI bundle (frontendDist)
+        shell: bash
         run: |
           if [ -f ui/package.json ]; then
             cd ui && npm ci && npm run build
           fi
       - name: Cache cargo
+        if: runner.os == 'macOS'
         uses: actions/cache@v6
         with:
           path: |
@@ -136,16 +148,34 @@ jobs:
       # as a release; a zero-byte placeholder satisfies the existence check, and
       # nothing here ever executes the sidecar.
       - name: Placeholder sidecar so tauri-build's resource check passes
+        shell: bash
         run: |
           TRIPLE="$(rustc -vV | sed -n 's/host: //p')"
           mkdir -p desktop/src-tauri/binaries
-          touch "desktop/src-tauri/binaries/golavo-sidecar-$TRIPLE"
+          EXT=""
+          if [[ "$RUNNER_OS" == Windows ]]; then EXT=".exe"; fi
+          touch "desktop/src-tauri/binaries/golavo-sidecar-$TRIPLE$EXT"
       # `cargo test` supersedes the `cargo check` this step used to run: it
       # compiles the crate *and* its test cfg, so Rust breakage still cannot land
       # silently, and the unit tests guarding path traversal, external-URL
       # rejection and updater asset picking now actually execute.
       - name: cargo test (no Rust breakage lands silently)
         run: cargo test --manifest-path desktop/src-tauri/Cargo.toml --locked
+      - name: Test signed updater configuration
+        run: cargo test --manifest-path desktop/src-tauri/Cargo.toml --locked --features updater
+      - name: Exercise signed direct installers on separate disposable Windows machines
+        if: >-
+          runner.os == 'Windows' && runner.environment == 'github-hosted' &&
+          github.event_name == 'pull_request' && github.repository == 'udhawan97/Golavo' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        shell: pwsh
+        env:
+          INSTALLER: ${{ matrix.installer }}
+          GOLAVO_DISPOSABLE_INSTALL: '1'
+        run: |
+          cargo build --locked --features updater --example verify_windows_updater --manifest-path desktop/src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw 'Updater probe did not build' }
+          & ./scripts/test-windows-updater.ps1
 
   license-isolation:
     name: license isolation guard

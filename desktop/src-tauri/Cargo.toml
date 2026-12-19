@@ -44,7 +44,10 @@ tauri-plugin-notification = "2"
 # The updater is wired but gated behind this feature: a default local/CI build
 # has NO active updater (no signing key exists). Maintainers holding the keys
 # build with `--features updater`. See src/updater.rs and docs/updates-rollback.md.
+# Our signed feed uses direct MSI/NSIS and macOS tar.gz. No legacy ZIP installers.
 [dependencies.tauri-plugin-updater]
+default-features = false
+features = ["rustls-tls"]
 version = "2"
 optional = true
 
@@ -58,3 +61,11 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+# Only the disposable installer probe uses this already-locked hash library.
+[dev-dependencies]
+sha2 = "0.10.9"
+
+[[example]]
+name = "verify_windows_updater"
+required-features = ["updater"]

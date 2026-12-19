@@ -19,7 +19,6 @@ from typing import Any
 from golavo_server import (
     follows,
     matches,
-    refresh,
     refresh_receipts,
     refresh_sources,
     refresh_state,
@@ -374,6 +373,8 @@ class RefreshCoordinator:
         scope: str,
         fetcher: refresh_sources.Fetcher | None,
     ) -> None:
+        from golavo_server import refresh
+
         assert self._job is not None and self._cancel is not None
         job_id = str(self._job["job_id"])
         staging = refresh_state.staging_dir() / job_id

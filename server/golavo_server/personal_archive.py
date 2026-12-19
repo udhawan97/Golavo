@@ -16,7 +16,6 @@ from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from golavo_core.artifacts import verify_artifact_integrity
 from golavo_core.picks import validate_user_pick, verify_pick_integrity
 
 from golavo_server import follows, ledger_checkpoints, refresh_sources, runtime
@@ -401,6 +400,8 @@ def _validate_follow_database(data: bytes) -> None:
 
 def _validate_content(name: str, data: bytes) -> None:
     if name.startswith("ledger/fa_"):
+        from golavo_core.artifacts import verify_artifact_integrity
+
         verify_artifact_integrity(_json(data), expected_id=Path(name).stem)
         return
     if "/picks/pk_" in name:
