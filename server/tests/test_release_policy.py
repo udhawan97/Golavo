@@ -105,6 +105,10 @@ def test_signed_tauri_build_forwards_locked_to_the_cargo_runner() -> None:
 
     assert invocations == ['( cd desktop && npx tauri "${BUILD_ARGS[@]}" -- --locked )']
     assert build.index('BUILD_ARGS+=(--features updater') < build.index(invocations[0])
+    assert build.index(invocations[0]) < build.index('--record-build "${BUILD_ARGS[@]}"')
+    assert 'if [[ "${GOLAVO_RELEASE_CHANNEL:-}" == stable ]]' in build
+    assert 'GOLAVO_RELEASE_CHANNEL: ${{ needs.prepare.outputs.channel }}' in workflow
+    assert workflow.count("scripts/release_inventory.py validate --require-build") == 2
     assert "uv run --project packaging --frozen bash packaging/build.sh" in workflow
     assert "TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}" in workflow
 

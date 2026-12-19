@@ -26,6 +26,11 @@ The tool checks current main and the latest dispatch, then verifies the archive
 digest, all 14 files, the signed checksum list, three updater signatures, download
 URLs, notes, inventories and SBOMs. Keep the archive, test copies and
 `candidate.json` unchanged. A missing, replaced or expired artifact blocks release.
+Check each signed inventory's build arguments and resolved Cargo features
+against its job log. Confirm Rustls and direct installers. For upgrades and
+rollback, hash the previous installers too. Use only the published release ID,
+tag and package digests in the record's `baseline`. A new baseline requires
+renewed acceptance.
 
 ## Record what ran
 
@@ -64,7 +69,11 @@ reviewers. Each reviewer inspects the source, claims, package digests and native
 results. Record distinct reviewer identifiers in `operator` and use the same log
 and timestamp format. Only `APPROVE` and `APPROVE_WITH_NITS` clear a review.
 Resolve blockers before proceeding. The second round covers the first receipts.
-Changed inputs require renewed checks and review.
+Changed inputs require renewed checks and review. If a correction invalidates a
+form, preserve the old directory and run `fetch` again in a new one. Compare
+candidate records before carrying forward any unaffected evidence. Verify each
+retained log again, repeat affected tests, and regenerate both review rounds in
+order. Never reuse approvals or transfer evidence to a different candidate.
 
 Only after all gates pass, use the existing authorized tag process to create
 one annotated `vX.Y.Z` tag at the reviewed SHA. The tag message must be exactly

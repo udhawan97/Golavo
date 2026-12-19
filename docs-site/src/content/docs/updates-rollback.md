@@ -98,5 +98,5 @@ Follow the [release acceptance guide](https://github.com/udhawan97/Golavo/blob/m
 to verify the exact downloads on macOS and Windows. Reviewers check each
 installer, updater and recovery path. The acceptance tag binds that evidence
 to the source. Publishing uses the same verified files and checks every draft
-asset before making the release public. Beta builds remain workflow artifacts. Never tag a historical commit for testing. Older workflows may
-publish automatically.
+asset before making the release public. Beta builds remain workflow artifacts.
+Never tag a historical commit for testing. Older workflows may publish automatically.

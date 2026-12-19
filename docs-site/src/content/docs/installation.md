@@ -77,8 +77,8 @@ first — see [Updates & rollback](/Golavo/updates-rollback/).
 When an automatic or manual check finds a newer stable GitHub release, Golavo shows
 a visible in-app notification and keeps an **Update available** button in the header
 until you review, install, or skip that version. The macOS and Windows installers linked
-from the website are release builds with this updater compiled in; the stable release
-workflow refuses to publish them if updater signing is unavailable.
+from the website include this updater. The stable release workflow stops before packaging
+if updater signing is unavailable. Publishing requires a separate review of the signed files.
 
 **Coming from v0.1.0 or v0.2.0?** Those builds predate the updater — download and install
 the current version manually once; it's in-app from then on.

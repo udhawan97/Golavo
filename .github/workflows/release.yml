@@ -196,6 +196,7 @@ jobs:
         shell: bash
         run: uv run --project packaging --frozen bash packaging/build.sh "${{ matrix.target }}"
         env:
+          GOLAVO_RELEASE_CHANNEL: ${{ needs.prepare.outputs.channel }}
           # Updater signing is REQUIRED for stable candidates (guard above); Apple
           # code-signing/notarization stays optional — Tauri skips each step
           # when its secret is empty.
@@ -237,11 +238,11 @@ jobs:
         shell: bash
         run: |
           SOURCE_SHA="$(git rev-parse HEAD)"
-          uv run --project packaging --frozen python scripts/release_inventory.py validate \
+          uv run --project packaging --frozen python scripts/release_inventory.py validate --require-build \
             --source-sha "$SOURCE_SHA" --target aarch64-apple-darwin \
             --sbom dist/release-sbom-aarch64-apple-darwin.cdx.json \
             --input dist/release-inventory-aarch64-apple-darwin.json
-          uv run --project packaging --frozen python scripts/release_inventory.py validate \
+          uv run --project packaging --frozen python scripts/release_inventory.py validate --require-build \
             --source-sha "$SOURCE_SHA" --target x86_64-pc-windows-msvc \
             --sbom dist/release-sbom-x86_64-pc-windows-msvc.cdx.json \
             --input dist/release-inventory-x86_64-pc-windows-msvc.json

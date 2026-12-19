@@ -102,8 +102,9 @@ REQUIRED_JOBS = {
 }
 
 
-def check_main(sha: str, version: str) -> None:
-    latest = api("releases/latest")["tag_name"]
+def check_main(sha: str, version: str) -> dict:
+    stable = api("releases/latest")
+    latest = stable["tag_name"]
     require(
         re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", latest)
         and tuple(map(int, version.split("."))) > tuple(map(int, latest[1:].split("."))),
@@ -122,6 +123,19 @@ def check_main(sha: str, version: str) -> None:
         "Open code scanning alert on main",
     )
 
+    previous = packages(latest[1:])
+    hashes = {
+        a["name"]: a["digest"]
+        for a in stable["assets"]
+        if a["name"] in previous and a["state"] == "uploaded"
+    }
+    require(
+        set(hashes) == set(previous)
+        and all(re.fullmatch(r"sha256:[0-9a-f]{64}", d) for d in hashes.values()),
+        "Incomplete upgrade baseline",
+    )
+    return {"release": stable["id"], "tag": latest, "packages": hashes}
+
 
 def candidate(run_id: int) -> dict:
     """A dispatch is superseded even if the next run failed or used identical bytes."""
@@ -132,7 +146,7 @@ def candidate(run_id: int) -> dict:
     version = cfg["version"]
     require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version), "Expected a stable version")
     run(sys.executable, "scripts/bump_version.py", "--check", version)
-    check_main(sha, version)
+    baseline = check_main(sha, version)
     route = "actions/workflows/release.yml/runs?branch=main&event=workflow_dispatch&per_page=1"
     build = api(route)["workflow_runs"][0]
     require(
@@ -172,7 +186,7 @@ def candidate(run_id: int) -> dict:
         "artifact": artifact["id"],
         "archive": artifact["digest"],
         "created": artifact["created_at"],
-        "features": ["updater", "rustls-tls", "direct-installers"],
+        "baseline": baseline,
     }
 
 
@@ -272,6 +286,7 @@ def verify(dist: Path, identity: dict) -> dict:
         "Updater manifest differs",
     )
     timestamp(manifest["pub_date"])
+    builds = {}
     for target in (MAC, WIN):
         inventory = json.loads((dist / f"release-inventory-{target}.json").read_bytes())
         validate_inventory(
@@ -280,8 +295,10 @@ def verify(dist: Path, identity: dict) -> dict:
             source_sha=identity["source_sha"],
             target=target,
             sbom=dist / f"release-sbom-{target}.cdx.json",
+            require_build=True,
         )
-    return {**identity, "files": assets, "targets": packages(version)}
+        builds[target] = inventory["build"]
+    return {**identity, "files": assets, "targets": packages(version), "features": builds}
 
 
 def write_json(path: Path, record: dict) -> None:
@@ -482,7 +499,7 @@ def publish(folder: Path, dist: Path, record: dict, accepted: str) -> None:
     owner_and_tag(record, accepted)
     require(
         candidate(record["run"])
-        == {k: v for k, v in record.items() if k not in ("files", "targets")},
+        == {k: v for k, v in record.items() if k not in ("files", "targets", "features")},
         "Candidate changed",
     )
     release_matches(api(path), release_id, record, draft=True)

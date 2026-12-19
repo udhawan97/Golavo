@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from scripts import promote_release as gate
+from scripts import release_inventory as inventory
 
 SHA = "1" * 40
 VERSION = "1.2.3"
@@ -22,7 +23,11 @@ IDENTITY = {
     "attempt": 1,
     "artifact": 89,
     "created": "2024-01-01T00:00:00Z",
-    "features": ["updater", "rustls-tls", "direct-installers"],
+    "baseline": {
+        "release": 10,
+        "tag": "v1.2.2",
+        "packages": {name: "sha256:" + "a" * 64 for name in gate.packages("1.2.2")},
+    },
 }
 
 
@@ -49,15 +54,55 @@ def fill(folder, *, review=False):
         )
 
 
-@pytest.fixture()
-def candidate(tmp_path, monkeypatch):
+def make_candidate(tmp_path, monkeypatch, invalid=None):
     """Run the actual archive, asset, receipt and promotion code. No network or signer."""
     monkeypatch.setattr(gate, "notes", lambda version: "notes")
     monkeypatch.setattr(gate, "verify_signature", lambda payload: None)
-    monkeypatch.setattr(gate, "validate_inventory", lambda *args, **kwargs: None)
     assets = {f: f.encode() for f in gate.filenames(VERSION)}
     for target in (gate.MAC, gate.WIN):
-        assets[f"release-inventory-{target}.json"] = b"{}"
+        packages = [
+            {"name": name, "version": "1.0.0"} for name in sorted(inventory.REQUIRED_PACKAGES)
+        ]
+        sbom = f"release-sbom-{target}.cdx.json"
+        assets[sbom] = json.dumps(
+            {
+                "bomFormat": "CycloneDX",
+                "specVersion": "1.5",
+                "components": [{"type": "library", **entry} for entry in packages],
+            }
+        ).encode()
+        data = {
+            "schema_version": inventory.SCHEMA_VERSION,
+            "source_sha": SHA,
+            "target": target,
+            "python": "3.12.10",
+            "locks": inventory.lock_inventory(gate.ROOT),
+            "sbom": {"path": sbom, "sha256": content_sha(assets[sbom])},
+            "packages": packages,
+            "build": {
+                "args": [
+                    "build",
+                    "--target",
+                    target,
+                    "--features",
+                    "updater",
+                    "--config",
+                    "src-tauri/tauri.updater.conf.json",
+                ],
+                "resolved": {
+                    "golavo-desktop": ["default", "updater"],
+                    "tauri-plugin-updater": ["rustls-tls"],
+                },
+            },
+        }
+        if target == gate.WIN:
+            if invalid == "missing":
+                del data["build"]
+            elif invalid == "zip":
+                data["build"]["resolved"]["tauri-plugin-updater"].append("zip")
+            elif invalid == "flags":
+                data["build"]["args"][4] = "default"
+        assets[f"release-inventory-{target}.json"] = json.dumps(data).encode()
     feed = {
         key: {
             "signature": name + ".sig",
@@ -103,6 +148,18 @@ def candidate(tmp_path, monkeypatch):
         gate.acceptance(folder, record, prepare_review=number)
         fill(folder / f"round-{number}", review=True)
     return folder, record
+
+
+@pytest.fixture()
+def candidate(tmp_path, monkeypatch):
+    return make_candidate(tmp_path, monkeypatch)
+
+
+@pytest.mark.parametrize("fault", ["zip", "missing", "flags"])
+def test_consistent_archive_still_requires_signed_build_configuration(tmp_path, monkeypatch, fault):
+    with pytest.raises(ValueError, match="build features"):
+        make_candidate(tmp_path, monkeypatch, fault)
+    assert not (tmp_path / "test" / "candidate.json").exists()
 
 
 class Transport:
@@ -168,7 +225,7 @@ class Transport:
 def transport(candidate, monkeypatch):
     folder, record = candidate
     bot = Transport(record, gate.acceptance(folder, record))
-    meta = {k: v for k, v in record.items() if k not in ("files", "targets")}
+    meta = {k: v for k, v in record.items() if k not in ("files", "targets", "features")}
     monkeypatch.setattr(gate, "run", bot.run)
     monkeypatch.setattr(gate, "api", bot.api)
     monkeypatch.setattr(gate, "candidate", lambda rid: meta)
@@ -309,7 +366,14 @@ def test_recheck_immutable_run_and_artifact(tmp_path, monkeypatch, fault):
         if path == "branches/main":
             return {"commit": {"sha": "0" * 40 if fault == "source" else SHA}}
         if path == "releases/latest":
-            return {"tag_name": "v1.2.4" if fault == "older-version" else "v1.2.2"}
+            return {
+                "tag_name": "v1.2.4" if fault == "older-version" else "v1.2.2",
+                "id": 10,
+                "assets": [
+                    {"name": name, "state": "uploaded", "digest": "sha256:" + "a" * 64}
+                    for name in gate.packages("1.2.2")
+                ],
+            }
         if path.startswith("commits/"):
             checks = [
                 {
@@ -354,3 +418,30 @@ def test_even_a_matching_archive_digest_cannot_add_paths(tmp_path):
             archive, tmp_path / "files", dict(IDENTITY, archive="sha256:" + gate.digest(archive))
         )
     assert not (tmp_path / "unexpected").exists()
+
+
+@pytest.mark.parametrize("drift", ["baseline", "artifact", "log"])
+def test_changed_during_upload_cannot_publish(candidate, transport, monkeypatch, drift):
+    folder, _ = candidate
+    live = gate.candidate
+    upload = transport.run
+
+    def new_meta(rid):
+        meta = live(rid)
+        if transport.uploads and drift == "baseline":
+            return dict(meta, baseline=dict(meta["baseline"], release=11))
+        if transport.uploads and drift == "artifact":
+            return dict(meta, artifact=90)
+        return meta
+
+    def run(*args, **kwargs):
+        result = upload(*args, **kwargs)
+        if args[1:3] == ("release", "create") and drift == "log":
+            next((folder / "source").glob("*.log")).write_text("changed")
+        return result
+
+    monkeypatch.setattr(gate, "candidate", new_meta)
+    monkeypatch.setattr(gate, "run", run)
+    with pytest.raises(ValueError):
+        gate.main()
+    assert transport.uploads and transport.draft and transport.patches == 0
