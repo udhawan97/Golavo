@@ -26,6 +26,16 @@ REPO = "udhawan97/Golavo"
 ROOT = Path(__file__).resolve().parents[1]
 MAC = "aarch64-apple-darwin"
 WIN = "x86_64-pc-windows-msvc"
+# Pin the same rollback inputs as the Windows probes, even if a release asset
+# is replaced under the same tag after the drill.
+WINDOWS_BASELINE = {
+    "Golavo_0.20.0_x64-setup.exe": (
+        "sha256:d2dc0bea6049cce019a2807a6441d4aff768affa0c165bb486b2e21e4803fade"
+    ),
+    "Golavo_0.20.0_x64_en-US.msi": (
+        "sha256:89c6408d5d4393b9797966485aee7837fa405e15d1c0ff4484e9224ec28bf25c"
+    ),
+}
 CHECKS = (
     "clean-install",
     "usable-first-window",
@@ -133,6 +143,10 @@ def check_main(sha: str, version: str) -> dict:
         set(hashes) == set(previous)
         and all(re.fullmatch(r"sha256:[0-9a-f]{64}", d) for d in hashes.values()),
         "Incomplete upgrade baseline",
+    )
+    require(
+        WINDOWS_BASELINE.items() <= hashes.items(),
+        "Windows rollback packages differ from the tested baseline",
     )
     return {"release": stable["id"], "tag": latest, "packages": hashes}
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import zipfile
 from pathlib import Path
@@ -327,6 +328,8 @@ def test_bad_inputs_cannot_undraft(candidate, transport, bad, monkeypatch):
         "source",
         "wrong-workflow",
         "older-version",
+        "replaced-msi",
+        "replaced-exe",
         "missing-check",
         "failed-check",
         "alert",
@@ -371,11 +374,17 @@ def test_recheck_immutable_run_and_artifact(tmp_path, monkeypatch, fault):
             return {"commit": {"sha": "0" * 40 if fault == "source" else SHA}}
         if path == "releases/latest":
             return {
-                "tag_name": "v1.2.4" if fault == "older-version" else "v1.2.2",
+                "tag_name": "v1.2.4" if fault == "older-version" else "v0.20.0",
                 "id": 10,
                 "assets": [
-                    {"name": name, "state": "uploaded", "digest": "sha256:" + "a" * 64}
-                    for name in gate.packages("1.2.2")
+                    {
+                        "name": name,
+                        "state": "uploaded",
+                        "digest": "sha256:" + "a" * 64
+                        if fault == "replaced-" + name.rsplit(".", 1)[1]
+                        else gate.WINDOWS_BASELINE.get(name, "sha256:" + "a" * 64),
+                    }
+                    for name in gate.packages("0.20.0")
                 ],
             }
         if path.startswith("commits/"):
@@ -449,6 +458,17 @@ def test_changed_during_upload_cannot_publish(candidate, transport, monkeypatch,
     with pytest.raises(ValueError):
         gate.main()
     assert transport.uploads and transport.draft and transport.patches == 0
+
+
+def test_previous_installers_match_both_disposable_drivers():
+    rust = (gate.ROOT / "desktop/src-tauri/examples/verify_windows_updater.rs").read_text()
+    powershell = (gate.ROOT / "scripts/test-windows-updater.ps1").read_text()
+    previous = {name for name, target in gate.packages("0.20.0").items() if target == gate.WIN}
+    assert set(gate.WINDOWS_BASELINE) == previous
+    for name, digest in gate.WINDOWS_BASELINE.items():
+        value = digest.removeprefix("sha256:")
+        assert re.search(rf'"{re.escape(name)}",\s*"{value}"', rust)
+        assert f"'{value}'" in powershell
 
 
 def windows_jobs(identity, files):

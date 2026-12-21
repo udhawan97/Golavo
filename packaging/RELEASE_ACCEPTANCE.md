@@ -31,7 +31,9 @@ Never tag an older commit to recover a build. Older workflows may publish on tag
    digest, and exercises interruption, rejection, restart, installed sidecar,
    ledger preservation, and manual rollback. The packaged app and the public
    feed stay unchanged. After another release, refresh the pinned baseline in
-   the driver, script and workflow together before staging again.
+   the driver, script, workflow and promotion check together before staging
+   again. A replacement MSI or NSIS under the same tag also invalidates the
+   drill. Compare the published digests with the original tested files.
 
    PR jobs rehearse the driver with published v0.19.0 and v0.20.0 files. Only
    stable dispatches exercise new packages. Neither job completes the acceptance
