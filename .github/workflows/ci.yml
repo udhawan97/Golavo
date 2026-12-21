@@ -173,6 +173,8 @@ jobs:
           INSTALLER: ${{ matrix.installer }}
           GOLAVO_DISPOSABLE_INSTALL: '1'
         run: |
+          cargo test --locked --features updater --example verify_windows_updater --manifest-path desktop/src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw 'Updater probe unit tests failed' }
           cargo build --locked --features updater --example verify_windows_updater --manifest-path desktop/src-tauri/Cargo.toml
           if ($LASTEXITCODE -ne 0) { throw 'Updater probe did not build' }
           & ./scripts/test-windows-updater.ps1

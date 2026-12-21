@@ -20,7 +20,24 @@ Never tag an older commit to recover a build. Older workflows may publish on tag
    **stable**. Beta has no promotion path. A new dispatch or rerun invalidates the
    prior review. Inspect both native build logs for the updater feature, direct
    installers, signatures, toolchain and smoke tests. Keep their URLs.
-3. Use the existing owner session in GitHub CLI, Git, Minisign and the frozen
+3. Check both **Staged Windows** jobs in that same run. Each uses a fresh
+   GitHub-hosted machine and the installer from the retained artifact. The step
+   name records the format, previous version, artifact ID, and installer SHA-256.
+   Keep both job URLs and the printed source SHA. Missing jobs, skipped installer
+   steps, or mismatched digests block review and promotion.
+
+   The standalone test driver starts from the pinned v0.20.0 installer. It serves
+   only the selected file on loopback, checks the original updater signature and
+   digest, and exercises interruption, rejection, restart, installed sidecar,
+   ledger preservation, and manual rollback. The packaged app and the public
+   feed stay unchanged. After another release, refresh the pinned baseline in
+   the driver, script and workflow together before staging again.
+
+   PR jobs rehearse the driver with published v0.19.0 and v0.20.0 files. Only
+   stable dispatches exercise new packages. Neither job completes the acceptance
+   forms. Test the installed app's own controls, local models, and other native
+   cases below against the exact downloads.
+4. Use the existing owner session in GitHub CLI, Git, Minisign and the frozen
    Python 3.12.10 packaging environment. Set `RUN` to the successful workflow
    run ID and `REVIEW` to a new private directory outside the checkout.
 

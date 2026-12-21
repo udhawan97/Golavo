@@ -140,6 +140,8 @@ def make_candidate(tmp_path, monkeypatch, invalid=None):
     folder = tmp_path / "test"
     with monkeypatch.context() as m:
         m.setattr(subprocess, "run", download)
+        hashes = {name: content_sha(value) for name, value in assets.items()}
+        m.setattr(gate, "api", lambda path: windows_jobs(identity, hashes))
         gate.fetch(folder, identity)
     record = json.loads((folder / "candidate.json").read_bytes())
     for subject in [*record["targets"], "source"]:
@@ -189,6 +191,8 @@ class Transport:
         return b'{"databaseId": 27}'
 
     def api(self, path, patch=None):
+        if path == "actions/runs/42/attempts/1/jobs?per_page=100":
+            return windows_jobs(self.record, self.record["files"])
         if path.startswith("git/ref/"):
             return {"object": {"type": "tag", "sha": "ff"}}
         if path == "git/tags/ff":
@@ -443,5 +447,114 @@ def test_changed_during_upload_cannot_publish(candidate, transport, monkeypatch,
     monkeypatch.setattr(gate, "candidate", new_meta)
     monkeypatch.setattr(gate, "run", run)
     with pytest.raises(ValueError):
+        gate.main()
+    assert transport.uploads and transport.draft and transport.patches == 0
+
+
+def windows_jobs(identity, files):
+    jobs = []
+    for kind in ("nsis", "msi"):
+        digest = files[gate.platforms(identity["version"])[f"windows-x86_64-{kind}"]]
+        jobs.append(
+            {
+                "id": 101 + len(jobs),
+                "name": f"Staged Windows {kind}",
+                "run_id": identity["run"],
+                "run_attempt": 1,
+                "head_sha": identity["source_sha"],
+                "labels": ["windows-latest"],
+                "status": "completed",
+                "conclusion": "success",
+                "steps": [
+                    {
+                        "name": (
+                            f"Install {kind} {identity['baseline']['tag']} "
+                            f"{identity['artifact']} {digest}"
+                        ),
+                        "conclusion": "success",
+                        "status": "completed",
+                    }
+                ],
+            }
+        )
+    return {"total_count": len(jobs), "jobs": jobs}
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "missing",
+        "duplicate",
+        "same-job",
+        "partial",
+        "failed",
+        "cancelled",
+        "skipped",
+        "wrong-sha",
+        "rerun",
+        "wrong-run",
+        "wrong-format",
+        "wrong-digest",
+        "wrong-artifact",
+        "missing-step",
+        "skip-step",
+        "no-baseline",
+        "wrong-host",
+    ],
+)
+def test_windows_evidence_is_required_for_both_installers(monkeypatch, fault):
+    files = {name: content_sha(name.encode()) for name in gate.packages(VERSION)}
+    record = dict(IDENTITY, files=files)
+    response = windows_jobs(record, files)
+    jobs = response["jobs"]
+    target = jobs[1]
+    step = target["steps"][0]
+    if fault == "missing":
+        jobs.pop()
+        response["total_count"] = 1
+    elif fault == "duplicate":
+        jobs.append(target)
+        response["total_count"] = 3
+    elif fault == "same-job":
+        target["id"] = jobs[0]["id"]
+    elif fault == "partial":
+        response["total_count"] = 103
+    elif fault in ("failed", "cancelled", "skipped"):
+        target["conclusion"] = fault
+    elif fault == "wrong-sha":
+        target["head_sha"] = "2" * 40
+    elif fault == "rerun":
+        target["run_attempt"] = 2
+    elif fault == "wrong-run":
+        target["run_id"] = 90
+    elif fault == "wrong-format":
+        step["name"] = jobs[0]["steps"][0]["name"]
+    elif fault == "wrong-digest":
+        step["name"] += "f"
+    elif fault == "wrong-artifact":
+        record["artifact"] += 1
+    elif fault == "missing-step":
+        target["steps"] = []
+    elif fault == "skip-step":
+        step["conclusion"] = "skipped"
+    elif fault == "no-baseline":
+        record["baseline"] = {"tag": "v0.19.0"}
+    elif fault == "wrong-host":
+        target["labels"] = ["self-hosted"]
+    monkeypatch.setattr(gate, "api", lambda path: response)
+    with pytest.raises(ValueError, match="Windows"):
+        gate.require_windows_jobs(record)
+
+
+def test_windows_job_loss_during_upload_keeps_draft(candidate, transport, monkeypatch):
+    original = transport.api
+
+    def api(path, patch=None):
+        if path.endswith("jobs?per_page=100") and transport.uploads:
+            return {"total_count": 0, "jobs": []}
+        return original(path, patch)
+
+    monkeypatch.setattr(gate, "api", api)
+    with pytest.raises(ValueError, match="Windows"):
         gate.main()
     assert transport.uploads and transport.draft and transport.patches == 0

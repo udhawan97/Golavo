@@ -301,6 +301,41 @@ def verify(dist: Path, identity: dict) -> dict:
     return {**identity, "files": assets, "targets": packages(version), "features": builds}
 
 
+def require_windows_jobs(record: dict) -> None:
+    """A successful workflow may have skipped an installer or its actual install step."""
+    run_id = record["run"]
+    result = api(f"actions/runs/{run_id}/attempts/1/jobs?per_page=100")
+    jobs = result["jobs"]
+    require(result["total_count"] == len(jobs), "Incomplete Windows job list")
+    seen = set()
+    for kind in ("msi", "nsis"):
+        matches = [j for j in jobs if j["name"] == f"Staged Windows {kind}"]
+        require(len(matches) == 1, f"Expected one Windows {kind} job")
+        job = matches[0]
+        filename = platforms(record["version"])[f"windows-x86_64-{kind}"]
+        expected = (
+            f"Install {kind} {record['baseline']['tag']} {record['artifact']} "
+            f"{record['files'][filename]}"
+        )
+        installs = [step for step in job["steps"] if step["name"].startswith("Install ")]
+        require(
+            job["run_id"] == run_id
+            and job["run_attempt"] == 1
+            and job["head_sha"] == record["source_sha"]
+            and job["id"] not in seen
+            and job["labels"] == ["windows-latest"]
+            and job["status"] == "completed"
+            and job["conclusion"] == "success"
+            and len(installs) == 1
+            and installs[0]["name"] == expected
+            and installs[0]["status"] == "completed"
+            and installs[0]["conclusion"] == "success",
+            f"Missing successful Windows {kind} installation for the signed candidate",
+        )
+        seen.add(job["id"])
+        print(f"{expected} https://github.com/{REPO}/actions/runs/{run_id}/job/{job['id']}")
+
+
 def write_json(path: Path, record: dict) -> None:
     with path.open("x", encoding="utf-8") as stream:
         json.dump(record, stream, indent=2, sort_keys=True)
@@ -315,6 +350,7 @@ def fetch(folder: Path, identity: dict) -> None:
         subprocess.run(["gh", "api", "--hostname", "github.com", path], stdout=stream, check=True)
     extract(archive, folder / "dist", identity)
     record = verify(folder / "dist", identity)
+    require_windows_jobs(record)
     write_json(folder / "candidate.json", record)
     checks = {"source": SOURCE, **dict.fromkeys(record["targets"], CHECKS)}
     for subject, cases in checks.items():
@@ -502,6 +538,7 @@ def publish(folder: Path, dist: Path, record: dict, accepted: str) -> None:
         == {k: v for k, v in record.items() if k not in ("files", "targets", "features")},
         "Candidate changed",
     )
+    require_windows_jobs(record)
     release_matches(api(path), release_id, record, draft=True)
     try:
         api(path, {"draft": False, "make_latest": "true"})
@@ -535,6 +572,7 @@ def main() -> None:
         extract(folder / "candidate.zip", dist, identity)
         record = verify(dist, identity)
         require(verify(folder / "dist", identity) == record, "Native test inputs changed")
+        require_windows_jobs(record)
         if args.operation.startswith("review"):
             bound = acceptance(folder, record, prepare_review=int(args.operation[-1]))
             print(f"Review the checks bound to {bound}.")

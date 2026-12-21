@@ -1,5 +1,21 @@
 # Engineering maintenance log
 
+## 2026-12-21 — Staged Windows installer checks
+
+CAPO HOIDVr · P6b prerequisite · IN_PROGRESS on `test/staged-windows-updater`
+from `62a0a0d3379cdeb888a9afbaebfa70afaac5130c`. The previous drill exercised
+published installers only. Reuse its two disposable Windows jobs and direct
+updater driver to test signed candidate bytes before publication. Check both
+jobs against the signed archive at each promotion gate. Keep full native
+acceptance separate. Both four-role planning rounds preceded edits.
+
+The baseline let a simulated promotion finish with missing installer evidence.
+The new checks bind each install step to the run, source, baseline, artifact
+and file digest. See [the procedure](packaging/RELEASE_ACCEPTANCE.md).
+Use the linked PR for exact source and hosted results. Revert this slice by
+reviewed PR if required and keep publication on hold. No release or model
+download is part of the test change.
+
 ## 2026-12-18 — CAPO direct updates and startup
 
 **IN_PROGRESS** · Run `8bTm62` resumes [#167](https://github.com/udhawan97/Golavo/pull/167)
