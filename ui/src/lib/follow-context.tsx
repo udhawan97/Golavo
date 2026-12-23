@@ -150,9 +150,7 @@ export function useFollowController(backendReady: boolean): FollowController {
 
   const deliverPending = useCallback(async (reminders: FollowEvent[] = []) => {
     if (!backendReady) return;
-    const claim = await claimFollowNotifications();
-    if (!claim.events.length && !reminders.length) return;
-    const currentPermission = await localNotificationPermission();
+    const eligible: FollowEvent[] = [];
     if (reminders.length) {
       const [active, status, consent] = await Promise.all([
         fetchAllActiveFollows(), fetchDataRefreshStatus(), fetchFollowSettings(),
@@ -169,23 +167,27 @@ export function useFollowController(backendReady: boolean): FollowController {
               : status?.using_bundled_fallback && event.generation_id === null) &&
             source?.health === "current" &&
             source.active_ref === event.source.source_ref && source.active_ref === source.observed_ref) {
-          claim.events.push(event);
+          eligible.push(event);
         } else {
           await updateFollowNotification(event.event_id, "failed", "Reminder no longer eligible");
         }
       }
     }
-    if (!claim.events.length) return;
+    // A failed eligibility read must leave unrelated notifications pending.
+    const claim = await claimFollowNotifications();
+    const events = [...claim.events, ...eligible];
+    if (!events.length) return;
+    const currentPermission = await localNotificationPermission();
     const outcome = document.hasFocus() ? "suppressed_visible" : null;
     if (outcome) {
       await Promise.all(
-        claim.events.map((event) => updateFollowNotification(event.event_id, outcome)),
+        events.map((event) => updateFollowNotification(event.event_id, outcome)),
       );
       return;
     }
     if (currentPermission !== "granted") {
       await Promise.all(
-        claim.events.map((event) =>
+        events.map((event) =>
           updateFollowNotification(event.event_id, "permission_denied"),
         ),
       );
@@ -194,14 +196,14 @@ export function useFollowController(backendReady: boolean): FollowController {
       return;
     }
     try {
-      submitFollowNotification(claim.events.some((event) => event.event_type === "kickoff_reminder"));
+      submitFollowNotification(events.some((event) => event.event_type === "kickoff_reminder"));
       await Promise.all(
-        claim.events.map((event) => updateFollowNotification(event.event_id, "submitted")),
+        events.map((event) => updateFollowNotification(event.event_id, "submitted")),
       );
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);
       await Promise.all(
-        claim.events.map((event) =>
+        events.map((event) =>
           updateFollowNotification(event.event_id, "failed", message),
         ),
       );

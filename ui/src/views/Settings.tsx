@@ -391,10 +391,10 @@ export function Settings({
                 onChange={(event) => follows.setKickoffReminders(event.currentTarget.checked)} />
             </label>
             <p className="settings__hint">
-              Follow a match and refresh its schedule. Keep Golavo open about 30 minutes before
-              kickoff for an inbox reminder. Use Check approved sources within 24 hours of the
-              game. Only a verified, up-to-date kickoff qualifies. Enable local notifications below
-              for alerts while away.
+              Follow a match. Within 24 hours of kickoff, choose <strong>Check approved sources</strong>
+              {" "}and confirm Premier League current season shows <strong>current</strong>.
+              Keep Golavo open about 30 minutes before kickoff for an inbox reminder.
+              Only verified, exact times qualify. Enable local notifications below for desktop alerts.
             </p>
             <div className="settings__row">
               <span className="inline-icon"><BellIcon /> Local notifications</span>

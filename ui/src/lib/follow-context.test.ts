@@ -180,7 +180,7 @@ describe("fetchAllActiveFollows", () => {
 });
 
 
-it.each(["granted", "bundle", "previous", "denied", "revoked", "stale", "unfollowed", "visible"])(
+it.each(["granted", "bundle", "previous", "unavailable", "denied", "revoked", "stale", "unfollowed", "visible"])(
   "checks app-open reminder eligibility before notification (%s)", async (mode) => {
     vi.useFakeTimers();
     const root = createRoot(document.createElement("div"));
@@ -218,6 +218,10 @@ it.each(["granted", "bundle", "previous", "denied", "revoked", "stale", "unfollo
         event_id: "r1", event_type: "kickoff_reminder", effective_at_utc: kickoff,
         follow_id: "f1", generation_id: mode === "bundle" ? null : "g1", source: { source_ref: "a" },
       }] } as never);
+      if (mode === "unavailable") {
+        vi.mocked(claimFollowNotifications).mockClear();
+        vi.mocked(fetchDataRefreshStatus).mockRejectedValueOnce(new Error("status unavailable"));
+      }
       if (mode === "denied") vi.mocked(localNotificationPermission).mockResolvedValue("denied");
       if (mode === "unfollowed") vi.mocked(fetchFollows).mockResolvedValue({ items: [], total: 0 } as never);
       if (mode === "revoked") vi.mocked(fetchFollowSettings).mockResolvedValue({
@@ -225,7 +229,10 @@ it.each(["granted", "bundle", "previous", "denied", "revoked", "stale", "unfollo
       });
       await act(async () => vi.advanceTimersByTimeAsync(30_000));
       expect(reconcileFollows).toHaveBeenLastCalledWith(true);
-      if (mode === "granted" || mode === "bundle") {
+      if (mode === "unavailable") {
+        expect(claimFollowNotifications).not.toHaveBeenCalled();
+        expect(submitFollowNotification).not.toHaveBeenCalled();
+      } else if (mode === "granted" || mode === "bundle") {
         expect(submitFollowNotification).toHaveBeenCalledExactlyOnceWith(true);
         expect(updateFollowNotification).toHaveBeenCalledWith("r1", "submitted");
       } else {

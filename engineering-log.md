@@ -18,7 +18,7 @@ delivery PR is the record for the final SHA, review, CI and integration state.
   Polymarket matched the exact fixture. Kalshi via The Odds API has synthetic
   coverage only. Both comparisons stay out of predictions and settlement.
 - Local checks included `make test`, `make validate`, `make lint`, byte-identical
-  index rebuild, UI typecheck, build, 395 unit tests and 168 browser checks.
+  index rebuild, UI typecheck, build, 396 unit tests and 168 browser checks.
   Reminder submission to a real OS and installer acceptance remain unverified.
   A full refresh still rejected 57 changed international scores. No replacement
   was activated. A clean England check matched the shipped reference.

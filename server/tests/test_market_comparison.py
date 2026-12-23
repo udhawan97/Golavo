@@ -43,9 +43,13 @@ def _gamma():
             gameStartTime=KICKOFF,
             acceptingOrders=True,
             outcomes='["Yes","No"]',
-            outcomePrices='["0.35","0.65"]',
+            outcomePrices=json.dumps([yes, no]),
         )
-        for suffix, label in (("alp", "Alpha FC"), ("bet", "Beta FC"), ("draw", f"Draw ({title})"))
+        for suffix, label, yes, no in (
+            ("alp", "Alpha FC", "0.35", "0.65"),
+            ("bet", "Beta FC", "0.40", "0.60"),
+            ("draw", f"Draw ({title})", "0.25", "0.75"),
+        )
     ]
     return teams, dict(
         **flags, teams=teams[:], startTime=KICKOFF, title=title, slug=slug, markets=rows
@@ -72,7 +76,7 @@ def test_only_three_open_ordered_lines(monkeypatch):
     ):
         assert market.compare({**MATCH, **changes}, "polymarket") is None
     assert not paths
-    assert market.compare(MATCH, "polymarket")["prices"] == [0.35] * 3
+    assert market.compare(MATCH, "polymarket")["prices"] == [0.35, 0.25, 0.40]
     assert paths == ["/teams?league=epl&limit=100", "/events/slug/" + event["slug"]]
     for target, updates in (
         (event, {"live": True}),
