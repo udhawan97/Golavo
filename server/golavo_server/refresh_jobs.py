@@ -8,6 +8,8 @@ last-known-good bytes.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import shutil
 import threading
@@ -422,12 +424,21 @@ class RefreshCoordinator:
             if self._cancel.is_set():
                 raise refresh_sources.RefreshCancelled()
             if mode == "check":
+                # Compare the observed head with the same verified bytes the UI sees.
+                # This projection is transient. A check never activates a revision.
+                sources = dict(state.get("sources", {}))
+                england = refresh_sources.ENGLAND
+                if england in observations:
+                    checked = sources[england]
+                    ref = observations[england].ref
+                    if checked.get("quarantined_ref") == ref:
+                        sources[england] = {**checked, "health": "conflict"}
+                    elif _verified_england_bundle(ref):
+                        sources[england] = {**checked, "active_ref": ref, "health": "current"}
                 revision_events = follows.record_source_revisions(
-                    selected,
-                    ledger=runtime.data_dir(),
-                    source_status=state.get("sources", {}),
+                    list(observations), ledger=runtime.data_dir(), source_status=sources
                 )
-                reconciliation = _reconcile_follows(state)
+                reconciliation = _reconcile_follows({**state, "sources": sources})
                 self._finish(
                     {
                         "activated": False,
@@ -450,7 +461,10 @@ class RefreshCoordinator:
                 for item in (active_manifest or {}).get("source_snapshots", [])
                 if isinstance(item, dict)
             }
-            preflight_changed = active_path is None or any(
+            # A pre-fix generation may have correct upstream refs but an old
+            # overlay. Rebuild once on an authorized refresh, never a check.
+            needs_rebuild = (active_manifest or {}).get("domestic_kickoffs_version") != 1
+            preflight_changed = needs_rebuild or any(
                 active_refs.get(source_id) != observation.ref
                 for source_id, observation in observations.items()
                 if source_id != refresh_sources.FOOTBALL or observation.current_paths
@@ -507,7 +521,7 @@ class RefreshCoordinator:
                 )
                 refresh_state.clean_staging(staging)
                 return
-            changed = any(
+            changed = needs_rebuild or any(
                 active_refs.get(source_id) != observation.ref
                 for source_id, observation in observations.items()
                 if source_id != refresh_sources.FOOTBALL or observation.current_paths
@@ -866,6 +880,39 @@ def coordinator() -> RefreshCoordinator:
     return _COORDINATOR
 
 
+def _verified_england_bundle(ref: str) -> bool:
+    """An observation can confirm shipped bytes, never activate a rejected download."""
+    from golavo_core import resources
+    from golavo_core.ingest.snapshot import co_source_descriptors
+
+    index = resources.match_index_path()
+    meta = resources.match_index_meta_path()
+    if (
+        refresh_state.pointer_path().exists()
+        or Path(matches.INDEX_PATH) != index
+        or Path(matches.INDEX_META_PATH) != meta
+    ):
+        return False
+    pack = resources.resource("packs", "openfootball-eng-pl")
+    try:
+        info = json.loads(meta.read_text(encoding="utf-8"))
+        entries = [row for row in info["built_from"] if row["pack"] == pack.name]
+        return (
+            len(entries) == 1
+            and entries[0]["manifest_sha256"]
+            == hashlib.sha256((pack / "manifest.json").read_bytes()).hexdigest()
+            and info["parquet_sha256"] == hashlib.sha256(index.read_bytes()).hexdigest()
+            and [
+                row["upstream_ref"]
+                for row in co_source_descriptors(pack)
+                if row["source_id"] == refresh_sources.ENGLAND
+            ]
+            == [ref]
+        )
+    except (OSError, KeyError, TypeError, ValueError):
+        return False
+
+
 def status() -> dict[str, Any]:
     supported = runtime.refresh_dir() is not None
     active, using_previous = refresh_state.active_generation() if supported else (None, False)
@@ -874,9 +921,35 @@ def status() -> dict[str, Any]:
     state = refresh_state.load_state() if supported else refresh_state.default_state()
     if manifest is not None:
         _sync_state_to_generation(state, manifest, (pointer or {}).get("activated_at_utc"))
+    job = state.get("job") or {}
     source_rows: list[dict[str, Any]] = []
     for source_id in refresh_sources.APPROVED_SOURCE_IDS:
         value = state.get("sources", {}).get(source_id, {})
+        if (
+            source_id in refresh_sources.DOMESTIC_SOURCE_IDS
+            and manifest is not None
+            and manifest.get("domestic_kickoffs_version") != 1
+            and value.get("health") in ("current", "unchanged")
+        ):
+            value = {**value, "health": "stale"}
+        ref = value.get("observed_ref")
+        if manifest is None:
+            value = {**value, "active_ref": None}
+            if (
+                supported
+                and source_id == refresh_sources.ENGLAND
+                and ref
+                and not value.get("quarantined_ref")
+                and value.get("error") is None
+                and value.get("health") in ("current", "unchanged", "stale")
+                and job.get("mode") == "check"
+                and job.get("state") == "done"
+                and (job.get("result") or {}).get("observed", {}).get(source_id) == ref
+                and _verified_england_bundle(ref)
+            ):
+                value.update(active_ref=ref, health="current")
+        if ref and ref == value.get("quarantined_ref"):
+            value = {**value, "health": "conflict"}
         source_rows.append(
             {
                 "source_id": source_id,

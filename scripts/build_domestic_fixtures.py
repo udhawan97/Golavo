@@ -1,23 +1,11 @@
-"""Pin the OpenFootball 2026-27 domestic fixture lists into the league packs.
+"""Pin the OpenFootball 2026-27 domestic schedules and available results.
 
-football.json — the source every bundled domestic pack is built from — stops at
-2025-26 and upstream has not regenerated it for 2026-27. The schedules exist
-only as Football.TXT in the per-country repos, so this script fetches one pinned
-file per league and adds it to that league's existing pack.
+Each league keeps its football.json training history. The country repository
+supplies its season file as a co-source, with field-level provenance for
+identity, kickoff and completed results. Unplayed rows never train a model.
+Refresh only the selected league with --league to leave other packs intact.
 
-The fixtures are a CO-SOURCE, not a new source: a fixture's training history is
-scoped to its own ``source_id``, so a 2026-27 row carried under a separate
-source would have no history to learn from. The pack therefore keeps
-``source_id: openfootball-football-json`` (which still supplies every result the
-models train on) and records the fixture list's true origin two ways:
-
-* ``co_sources`` in the manifest — repo, pinned commit, license, file hash;
-* ``field_provenance.csv`` — per row, that identity and kickoff came from the
-  .txt repo, that no result source exists yet, and ``training_eligible=false``.
-
-This mirrors the World Cup co-source path in ``server/golavo_server/refresh.py``.
-
-Usage: python scripts/build_domestic_fixtures.py [--check]
+Usage: python scripts/build_domestic_fixtures.py [--league en.1] [--check]
 """
 
 from __future__ import annotations
@@ -53,8 +41,8 @@ LEAGUES: dict[str, tuple[str, str, str, str, str, int]] = {
         "openfootball-eng-pl",
         "england",
         "2026-27/1-premierleague.txt",
-        "afc118c3314171ef0b2cbb43ea0144ca3ebaf0b9",
-        "2026-07-02T16:05:26Z",
+        "6e4993ec11ef5f5951ad0d6406f2c98eafa57c34",
+        "2026-12-11T14:57:23Z",
         380,
     ),
     "de.1": (
@@ -165,12 +153,14 @@ def _provenance_rows(frame) -> list[dict[str, str]]:
     return rows
 
 
-def build(check_only: bool = False) -> int:
+def build(check_only: bool = False, *, league: str | None = None) -> int:
     import pandas as pd
     from golavo_core.ingest.domestictxt import domestic_kickoffs, parse_domestic_txt
 
     drift = 0
     for code, (pack_name, repo, path, ref, committed_at, expected) in LEAGUES.items():
+        if league is not None and code != league:
+            continue
         pack_dir = REPO_ROOT / "packs" / pack_name
         payload = _fetch(repo, path, ref)
         text = payload.decode("utf-8")
@@ -262,8 +252,9 @@ def main() -> int:
         action="store_true",
         help="report drift between the pinned bytes and upstream without writing",
     )
+    parser.add_argument("--league", choices=sorted(LEAGUES))
     args = parser.parse_args()
-    return build(check_only=args.check)
+    return build(check_only=args.check, league=args.league)
 
 
 if __name__ == "__main__":

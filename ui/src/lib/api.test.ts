@@ -34,7 +34,7 @@ function scenarioResponse(): SeasonOutlook {
     totals: { title: 1, top_four: 1, relegation: 0 },
   });
   return {
-    schema_version: "0.3.0",
+    schema_version: "0.4.0",
     status: "available",
     label: "Season outlook — not a seal.",
     competition_id: "test-league",
@@ -132,6 +132,44 @@ describe("narrative job polling", () => {
 
   it("stops immediately when a previously visible job disappears", () => {
     expect(narrativeJobWasLost(true, 1)).toBe(true);
+  });
+});
+
+describe("desktop engine availability", () => {
+  it("labels the source without claiming it is connected and gives recovery steps only for failed reads", async () => {
+    vi.resetModules();
+    vi.stubGlobal("__GOLAVO_RUNTIME__", { apiBase: "http://127.0.0.1:45678" });
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    try {
+      const api = await import("./api");
+      expect(api.sourceDescription()).toBe("Golavo’s built-in engine");
+      expect(api.sourceDescription("ledger")).toBe("Golavo’s built-in engine");
+      expect(api.sourceDescription("sample")).toContain("Sample forecasts");
+
+      const path = "/api/v1/matches/recent";
+      const lost = new TypeError("Load failed");
+      const aborted = new DOMException("Cancelled", "AbortError");
+      const bodyError = new TypeError("Unreadable body");
+      request.mockRejectedValueOnce(lost)
+        .mockRejectedValueOnce(aborted)
+        .mockResolvedValueOnce(new Response(null, { status: 503 }))
+        .mockResolvedValueOnce({ ok: true, json: () => Promise.reject(bodyError) })
+        .mockResolvedValueOnce(new Response("{"))
+        .mockResolvedValueOnce(Response.json({ recent: [] }));
+      await expect(api.getJson(path)).rejects.toMatchObject({
+        name: "TypeError", cause: lost, message: expect.stringMatching(/local engine.*quit and reopen Golavo/),
+      });
+      expect(request).toHaveBeenCalledTimes(1);
+      await expect(api.getJson(path)).rejects.toBe(aborted);
+      await expect(api.getJson(path)).rejects.toThrow("HTTP 503");
+      await expect(api.getJson(path)).rejects.toBe(bodyError);
+      await expect(api.getJson(path)).rejects.toBeInstanceOf(SyntaxError);
+      await expect(api.getJson(path)).resolves.toEqual({ recent: [] });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
   });
 });
 

@@ -19,7 +19,7 @@ export const ACCEPTED_SCHEMA_VERSIONS = ["0.1.0", "0.2.0"] as const;
 export const ANALYSIS_SCHEMA_VERSION = "0.5.0" as const;
 export const PICK_SCHEMA_VERSION = "0.1.0" as const;
 export const FOLLOW_SCHEMA_VERSION = "0.1.0" as const;
-export const SEASON_OUTLOOK_SCHEMA_VERSION = "0.3.0" as const;
+export const SEASON_OUTLOOK_SCHEMA_VERSION = "0.4.0" as const;
 export type SchemaVersion = (typeof ACCEPTED_SCHEMA_VERSIONS)[number];
 
 export type ArtifactStatus = "sealed" | "scored" | "abstained" | "voided";
@@ -732,6 +732,7 @@ export interface SeasonRemainingFixture {
   kickoff_utc: string;
   home_team: string;
   away_team: string;
+  gameweek?: number;
   importance?: SeasonFixtureImportance;
 }
 
@@ -1229,7 +1230,14 @@ export interface PicksSummary {
   goal_diff_mae: number;
 }
 
+export interface PremierLeagueResults {
+  results: number;
+  latest_result_utc: string | null;
+  missing: number;
+}
+
 export interface MatchDetailResponse {
+  premier_league_results?: PremierLeagueResults | null;
   schema_version: SchemaVersion;
   match: MatchRow;
   linked_by: "match_id" | "fixture" | null;
@@ -1255,6 +1263,7 @@ export type FollowEventType =
   | "match_repointed"
   | "identity_unresolved"
   | "kickoff_changed"
+  | "kickoff_reminder"
   | "venue_changed"
   | "score_published"
   | "settlement_available"
@@ -1922,6 +1931,7 @@ export interface CompetitionCount {
  *  week/month are anchored to the freshest result in the snapshot (see the server
  *  `matches_window`); `latest_result_utc` lets the UI show an honest staleness note. */
 export interface MatchesWindowResponse {
+  premier_league_results?: PremierLeagueResults | null;
   schema_version: SchemaVersion;
   window: MatchWindow;
   window_start_utc: string | null;

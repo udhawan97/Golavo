@@ -5,7 +5,7 @@ Build and release tooling for the desktop application.
 - `build.sh <target-triple>` — freeze the PyInstaller sidecar, build the UI, then
   the Tauri bundle for one platform. Invoked by `.github/workflows/release.yml`
   and runnable locally. Emits artifacts + `SHA256SUMS` into `packaging/out/`.
-- `golavo-sidecar.spec` — PyInstaller **onefile** spec for the FastAPI sidecar.
+- `golavo-sidecar.spec` — PyInstaller spec for the FastAPI sidecar.
   Bundles the read-only resources (JSON schema + evaluation summaries) so the
   frozen server resolves them under `sys._MEIPASS`. Excludes heavy unused libs;
   numpy/pandas/scipy/pyarrow are required by the calibration path and included.
@@ -27,10 +27,17 @@ Outputs land in `packaging/out/` (gitignored) and are uploaded as release assets
 
 ## Notes
 
-- The one-file sidecar self-extracts on each launch. The server defers the
-  scientific imports until background warm-up or first use. Check both health and index
-  readiness with the frozen binary's `--smoke` command. Also time the first
-  analysis, which may still pay the scientific import cost.
+- Windows keeps the self-extracting executable. On macOS, PyInstaller lays out
+  libraries in `Contents/Frameworks` and read-only data in `Contents/Resources`.
+  Tauri copies both trees with their relative links into Golavo.app before sealing
+  it. Keep these inputs under `packaging/build/frozen`. The release collector
+  skips app interiors so pack signatures stay inside their own packages.
+- Verify the assembled macOS app with `codesign --verify --deep --strict` and
+  run its `Contents/MacOS/golavo-sidecar --smoke` with a disposable
+  `GOLAVO_DATA_DIR`. The smoke deadline starts inside Python. Also measure time
+  from process launch to health, index readiness and first analysis on a fresh
+  profile and a repeat launch. An ad-hoc seal cannot establish Developer ID
+  compatibility or signed updater acceptance.
 - `build.sh` copies the frozen sidecar to
   `desktop/src-tauri/binaries/golavo-sidecar-<target-triple>` (with `.exe` on
   Windows) — the name Tauri's `externalBin` resolver expects.

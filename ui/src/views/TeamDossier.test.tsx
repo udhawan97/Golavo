@@ -29,7 +29,7 @@ vi.mock("../components/FollowButton", () => ({
 }));
 
 const OUTLOOK = {
-  schema_version: "0.3.0",
+  schema_version: "0.4.0",
   status: "available",
   competition_id: "england-premier-league",
   competition_name: "Premier League",

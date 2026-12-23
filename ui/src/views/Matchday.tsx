@@ -10,11 +10,12 @@
  * Historical result windows stay one click away and remain explicit model input,
  * not the product headline.
  */
+import { ResultCoverage } from "../components/ResultCoverage";
 import { useState } from "react";
 import type { MatchRow, MatchWindow, MatchesWindowResponse, PickView } from "../lib/contract";
 import { fetchMatchesWindow } from "../lib/api";
 import { groupMatchesByCompetition, leagueSlugFor, LEAGUES } from "../lib/leagues";
-import { utcDate } from "../lib/format";
+import { fixtureTime, utcDate } from "../lib/format";
 import { useAsync } from "../lib/hooks";
 import type { AsyncState } from "../lib/hooks";
 import { BlockSkeleton, EmptyState, ErrorState } from "../components/states";
@@ -105,7 +106,7 @@ export function MatchdayHome() {
           <h1>Make the score call.<br /><em>Then face the models.</em></h1>
           <p className="measure dim" style={{ margin: 0 }}>
             Current fixtures lead. Open a match for two deterministic forecast voices, exact-score
-            distributions, current form and source-backed context—then save your score before kickoff
+            distributions, recorded form and source-backed context—then save your score before kickoff
             and see who read it better.
           </p>
           <div className="matchday-hero__actions">
@@ -129,7 +130,8 @@ export function MatchdayHome() {
             <span>
               <strong>{dataRefresh.status.active_generation ? "Approved generation active" : "Bundled generation active"}</strong>
               <small>
-                Premier League source: {premierLeagueSource?.capability ?? premierLeagueSource?.health ?? "checking"}
+                Premier League refresh · {premierLeagueSource?.last_checked_at_utc
+                  ? premierLeagueSource.health : "not checked yet"}
               </small>
             </span>
           </div>
@@ -284,6 +286,7 @@ export function WindowBody({
   return (
     <div className="stack" style={{ ["--gap" as string]: "1.5rem" }}>
       <WindowMeta data={data} />
+      <ResultCoverage data={data.premier_league_results} />
       {shownGroups.map((g, i) => (
         <CompetitionSection
           key={`${g.competition}|${g.sourceKind}`}
@@ -420,9 +423,15 @@ function MatchLocation({ match }: { match: MatchRow }) {
 }
 
 export function GameCard({ match, anchor = false, pick }: { match: MatchRow; anchor?: boolean; pick?: PickView }) {
+  const kickoff = Date.parse(match.kickoff_utc);
+  const awaiting = !match.is_complete && (
+    match.kickoff_precision === "exact" ? kickoff <= Date.now() : kickoff + 86_400_000 <= Date.now()
+  );
+  const date = fixtureTime(match.kickoff_utc, match.kickoff_precision);
+  const pickLabel = awaiting && !pick ? "" : pickChipLabel(match, pick);
   const state = match.is_complete
     ? `played, final score ${match.home_score}–${match.away_score}`
-    : "upcoming";
+    : awaiting ? "result pending" : "upcoming";
   const isInternational = match.source_kind === "international";
   const homeDensity = teamNameDensity(match.home_team);
   const awayDensity = teamNameDensity(match.away_team);
@@ -431,11 +440,11 @@ export function GameCard({ match, anchor = false, pick }: { match: MatchRow; anc
       <a
         className="game-card"
         href={`#/match/${encodeURIComponent(match.match_id)}`}
-        aria-label={`${match.home_team} versus ${match.away_team}, ${match.competition}, ${state}, ${utcDate(match.kickoff_utc)}.${pickChipLabel(match, pick) ? ` ${pickChipLabel(match, pick)}.` : ""} ${match.is_complete ? "Open analysis." : "Predict and compare."}`}
+        aria-label={`${match.home_team} versus ${match.away_team}, ${match.competition}, ${state}, ${date}.${pickLabel ? ` ${pickLabel}.` : ""} ${match.is_complete || awaiting ? "Open analysis." : "Predict and compare."}`}
       >
         <div className="game-card__meta">
-          <span className="game-card__state">{match.is_complete ? "Final" : "Upcoming"}</span>
-          <span className="game-card__date">{utcDate(match.kickoff_utc)}</span>
+          <span className="game-card__state">{match.is_complete ? "Final" : awaiting ? "Result pending" : "Upcoming"}</span>
+          <span className="game-card__date">{date}</span>
         </div>
         <div className="game-card__teams">
           <span className="game-card__side game-card__side--home">
@@ -466,10 +475,10 @@ export function GameCard({ match, anchor = false, pick }: { match: MatchRow; anc
             <MatchLocation match={match} />
           </span>
           <span className="game-card__analyze" aria-hidden>
-            {match.is_complete ? "Open analysis" : "Predict & compare"} <ChevronRight size={13} />
+            {match.is_complete || awaiting ? "Open analysis" : "Predict & compare"} <ChevronRight size={13} />
           </span>
         </div>
-        <PickChip match={match} pick={pick} />
+        {pickLabel && <PickChip match={match} pick={pick} />}
       </a>
       <div
         className="game-card-shell__follow"

@@ -6,6 +6,7 @@
  * sealed-forecast list all live here. None of this was deleted in the pivot — it
  * moved behind the product, where the audit machinery belongs.
  */
+import { handleExternalLinkClick } from "../lib/external-links";
 import { ChevronRight } from "../components/icons";
 
 export function ModelLabHub() {
@@ -97,17 +98,27 @@ export function Methodologies() {
           <p style={{ margin: 0 }}>
             <strong>Ratings — Elo (ordered logit).</strong> Tracks overall team strength from
             results and maps the rating gap to home/draw/away. It models no goal process, so it
-            carries no exact-score grid.
+            carries no exact-score grid.{" "}
+            <a href="https://doi.org/10.1016/j.ijforecast.2009.10.002" target="_blank" rel="noreferrer"
+              onClick={handleExternalLinkClick}>Hvattum &amp; Arntzen (2010) · Elo for football results</a>
           </p>
           <p style={{ margin: 0 }}>
             <strong>Goals — Dixon–Coles.</strong> Fits weighted attack and defence rates and a
             low-score correction, giving 1X2, expected goals, and a full exact-score distribution
-            that are coherent by construction.
+            that are coherent by construction.{" "}
+            <a href="https://doi.org/10.1111/1467-9876.00065" target="_blank" rel="noreferrer"
+              onClick={handleExternalLinkClick}>Dixon &amp; Coles (1997) · Modelling football scores</a>
           </p>
           <p style={{ margin: 0 }}>
             <strong>Baseline — climatology.</strong> League-wide base rates that ignore the teams.
             Shown for reference, never as a third opinion: a voice earns its keep only by beating
             this.
+          </p>
+          <p className="small dim">
+            The papers explain the ideas behind the models. To evaluate Golavo itself,
+            compare <a href="#/lab/backtests">historical tests</a> on the same held-out matches.
+            Log loss penalises assigning very little probability to the outcome that happened.
+            Lower is better on that sample. Missing results can change the picture.
           </p>
         </div>
       </section>

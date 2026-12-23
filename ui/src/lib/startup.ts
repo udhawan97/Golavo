@@ -4,8 +4,7 @@ import type { ForecastSource } from "./api";
 
 /** How long the splash waits before it softens into a calm "still working" note
  *  (never a failure — the shell owns that verdict via `backend://failed`). Wider
- *  on a first launch, where the onefile engine self-extracts and antivirus
- *  rescans the fresh binaries; tighter once the app has started before. */
+ *  on a first launch, when the OS may scan new binaries. */
 const REASSURE_FIRST_MS = 120_000;
 const REASSURE_RETURNING_MS = 45_000;
 
@@ -57,7 +56,7 @@ async function invokeRestart(): Promise<void> {
 }
 
 /** The two real, observable startup stages (plus the terminal "done").
- *  - extracting: the onefile sidecar is self-extracting; /health not answering.
+ *  - extracting: the engine is starting and /health is not answering yet.
  *  - index:      /health answers, but the heavy match index is still loading. */
 export type SplashStage = "extracting" | "index" | "done";
 
@@ -75,14 +74,13 @@ export function startupCopyFor(stage: SplashStage, desktop: boolean, rows: numbe
   }
   if (stage === "extracting") {
     return {
-      detail: "Unpacking the local engine",
-      announce: "Starting Golavo — unpacking the engine. This can take up to a minute.",
+      detail: "Starting the local engine",
+      announce: "Starting Golavo. Waiting for the local engine.",
     };
   }
-  const seated = rows ? rows.toLocaleString() : "100,000+";
   return {
-    detail: `Seating ${seated} matches in the library`,
-    announce: "Engine running — waking the match library. Almost ready.",
+    detail: rows ? `Loading ${rows.toLocaleString()} matches` : "Loading the match library",
+    announce: "The engine is running. Loading the match library.",
   };
 }
 

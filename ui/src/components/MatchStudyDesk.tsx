@@ -2,6 +2,7 @@ import type { MatchAnalysis, Outcome } from "../lib/contract";
 import { FAMILY_LABELS } from "../lib/contract";
 import { analysisHistorySupport } from "../lib/analysisPresentation";
 import { fairDecimal, goalThresholds } from "../lib/markets";
+import { clearLeader, voiceProbs } from "../lib/gameweek";
 import { pct } from "../lib/format";
 import { DistributionIcon, InfoIcon, MatrixIcon, ScaleIcon } from "./icons";
 import { BlockSkeleton } from "./states";
@@ -10,12 +11,6 @@ function outcomeLabel(outcome: Outcome, home: string, away: string): string {
   if (outcome === "home") return home;
   if (outcome === "away") return away;
   return "Draw";
-}
-
-function leadingOutcome(probs: { home: number; draw: number; away: number }): Outcome {
-  return (["home", "draw", "away"] as const).reduce((best, candidate) =>
-    probs[candidate] > probs[best] ? candidate : best,
-  );
 }
 
 function ProbabilityValue({ value }: { value: number }) {
@@ -73,6 +68,10 @@ export function MatchStudyDesk({
     ? goalThresholds(analysis.score_matrix).find((threshold) => threshold.line === 2.5) ?? null
     : null;
   const score = analysis.score_matrix?.most_likely ?? null;
+  const goals = analysis.score_matrix_family === "dixon_coles" && voiceProbs(analysis, "dixon_coles");
+  const favourite = goals && clearLeader(goals);
+  const result = score && (score.home === score.away ? "draw" : score.home > score.away ? "home" : "away");
+  const category = (k: Outcome) => k === "draw" ? "draws" : outcomeLabel(k, home, away) + " wins";
   const btts = analysis.derived_markets?.btts ?? null;
   const cleanSheets = analysis.derived_markets?.clean_sheets ?? null;
   const support = analysisHistorySupport(analysis);
@@ -90,7 +89,10 @@ export function MatchStudyDesk({
       <div>
         <span className="upper">Deterministic match study</span>
         <h2 id="study-desk-title">Study desk</h2>
-        <p>Separate model voices and exact score-matrix marginals. Fixed lenses, never ranked or averaged.</p>
+        {analysis.analysis_kind === "preview" ? (
+          <p><strong>Speculative prediction.</strong> Elo and Dixon–Coles use recorded results to estimate
+            what might happen. Missing scores can hide recent form. Neither model guarantees the result.</p>
+        ) : <p>Separate model voices and exact score-matrix marginals. Fixed lenses, never ranked or averaged.</p>}
       </div>
       <div className="study-desk__stamp">
         <span>{analysis.analysis_kind === "preview" ? "Pre-match preview" : "Leak-safe replay"}</span>
@@ -101,10 +103,10 @@ export function MatchStudyDesk({
     <div className="study-voice-grid" aria-label="Deterministic model voices">
       {voices.map((voice) => {
         const probs = voice.probs!;
-        const leader = leadingOutcome(probs);
+        const leader = clearLeader(probs);
         return <article className="study-voice" key={voice.family}>
           <div className="study-voice__title"><ScaleIcon size={16} /><span><small>Model voice</small><strong>{FAMILY_LABELS[voice.family] ?? voice.family}</strong></span></div>
-          <div className="study-voice__call">{outcomeLabel(leader, home, away)}</div>
+          <div className="study-voice__call">{leader ? outcomeLabel(leader, home, away) : "Level at displayed precision"}</div>
           <dl className="study-voice__probs">
             <div><dt>{home}</dt><dd className="num">{pct(probs.home)}</dd></div>
             <div><dt>Draw</dt><dd className="num">{pct(probs.draw)}</dd></div>
@@ -123,6 +125,15 @@ export function MatchStudyDesk({
       </article>
     </div>
 
+    {goals && score && result && score.probability >= 0 && score.probability <= goals[result] && (
+      <div className="gw-story">
+        <strong>One score, many ways to get a result</strong>
+        <span>The Dixon–Coles estimate for {score.home}–{score.away} is {pct(score.probability)}.
+          {" "}All {category(result)} together account for {pct(goals[result])}.
+          {favourite && favourite !== result && <> Across all scorelines, {category(favourite)} lead at {pct(goals[favourite])}.</>}
+        </span>
+      </div>
+    )}
     <div className="study-lens-grid" aria-label="Goal-model probability lenses">
       {score && <article className="study-lens"><span className="study-lens__icon"><MatrixIcon size={17} /></span><span><small>Most likely exact score</small><strong className="num">{score.home}–{score.away}</strong></span><ProbabilityValue value={score.probability} /></article>}
       {over25 && <article className="study-lens"><span className="study-lens__icon"><DistributionIcon size={17} /></span><span><small>Goals · 2.5 line</small><strong>{over25.over >= over25.under ? "Over 2.5" : "Under 2.5"}</strong></span><ProbabilityValue value={Math.max(over25.over, over25.under)} /></article>}

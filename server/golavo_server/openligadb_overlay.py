@@ -118,7 +118,7 @@ def _create_schema(connection: sqlite3.Connection) -> None:
         CREATE TABLE competitions (
           source_id TEXT NOT NULL CHECK(source_id = 'openligadb'),
           league_id INTEGER NOT NULL,
-          shortcut TEXT NOT NULL CHECK(shortcut IN ('bl1','bl2','bl3','dfb','ffb1')),
+          shortcut TEXT NOT NULL CHECK(shortcut IN ('bl1','bl2','bl3','dfb','ffb1','pl')),
           season TEXT NOT NULL CHECK(length(season) = 4),
           name TEXT NOT NULL,
           sport_id INTEGER NOT NULL CHECK(sport_id = 1),

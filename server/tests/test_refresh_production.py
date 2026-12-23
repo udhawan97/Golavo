@@ -104,7 +104,8 @@ def test_runtime_pack_omits_only_scoreless_unresolved_placeholders(tmp_path: Pat
     assert derived[["home_team", "away_team"]].notna().all(axis=None)
 
 
-def test_completed_score_rewrite_is_quarantined(tmp_path: Path) -> None:
+@pytest.mark.parametrize("withdraw", [False, True])
+def test_completed_score_rewrite_is_quarantined(tmp_path: Path, withdraw: bool) -> None:
     old_ref, new_ref, worldcup_ref = "1" * 40, "3" * 40, "2" * 40
     _raw_snapshot(tmp_path / "old-raw", old_ref, worldcup_ref, score="2,1")
     old_pack = tmp_path / "old-pack"
@@ -134,6 +135,11 @@ def test_completed_score_rewrite_is_quarantined(tmp_path: Path) -> None:
     candidate = refresh.merge_refresh_generation(
         new_pack, [], old_index, tmp_path / "candidate", season_start="9999-07-01"
     )
+    if withdraw:
+        data = pd.read_parquet(candidate)
+        data.loc[data["is_complete"], ["home_score", "away_score"]] = pd.NA
+        data["is_complete"] = False
+        data.to_parquet(candidate, index=False)
     with pytest.raises(refresh.RefreshConflict, match="rewrites completed evidence"):
         refresh.assert_safe_change(old_index, candidate, tmp_path / "ledger")
 
@@ -270,6 +276,19 @@ def test_refresh_allows_equivalent_completed_duplicate_to_disappear(tmp_path: Pa
         "removed_incomplete_matches": 0,
         "new_results": 0,
     }
+
+
+def test_new_result_after_reschedule_is_counted(tmp_path: Path) -> None:
+    frame = pd.DataFrame([{
+        "match_id": "before", "date": "2026-12-26", "home_norm": "a", "away_norm": "b",
+        "is_complete": False, "home_score": None, "away_score": None,
+    }])
+    original, moved = tmp_path / "old.parquet", tmp_path / "new.parquet"
+    frame.to_parquet(original)
+    frame.assign(
+        match_id="after", date="2026-12-27", is_complete=True, home_score=1, away_score=0
+    ).to_parquet(moved)
+    assert refresh.assert_safe_change(original, moved, tmp_path)["new_results"] == 1
 
 
 def test_sealed_fixture_kickoff_rewrite_is_quarantined(tmp_path: Path) -> None:

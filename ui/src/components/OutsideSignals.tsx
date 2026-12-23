@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MarketComparison } from "./MarketComparison";
 import { handleExternalLinkClick } from "../lib/external-links";
 import {
   fetchOutsideSignals,
@@ -20,17 +21,28 @@ function unavailableMessage(value: { status: string; message?: string }): string
   return value.status === "disabled" ? "Disabled in Settings." : value.message ?? "Unavailable.";
 }
 
-export function OutsideSignals({
-  matchId,
-  home,
-  away,
-  complete = false,
-}: {
+interface SignalProps {
   matchId: string;
   home: string;
   away: string;
   complete?: boolean;
-}) {
+  marketKickoff?: string;
+}
+
+export function OutsideSignals(props: SignalProps) {
+  return <>
+    {props.marketKickoff && <MarketComparison key={props.matchId + props.marketKickoff}
+      {...props} kickoff={props.marketKickoff} />}
+    <SportmonksSignals {...props} />
+  </>;
+}
+
+function SportmonksSignals({
+  matchId,
+  home,
+  away,
+  complete = false,
+}: SignalProps) {
   const [settings, setSettings] = useState<SportmonksStatus | null>(null);
   const [signalsState, setSignalsState] = useState<{
     value: OutsideSignalsResponse;

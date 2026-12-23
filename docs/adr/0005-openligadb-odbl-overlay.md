@@ -19,6 +19,14 @@ shortcut `fbl1` is not accepted for the current-season fetch because OpenLigaDB
 retired it. This adds women's club coverage without changing any consent,
 storage, attribution, identity, export, or display-only boundary in this ADR.
 
+On 2026-12-23 the same four endpoint shapes were verified for the 2026–27
+English Premier League (shortcut `pl`, league ID 5996, football). This requires
+explicit selection. The previous five defaults and saved choices stay intact.
+Only selected identities are resolved. A mismatched season, ID, sport or name
+blocks capture. The league desk reads finished scores from the separate local
+database, shows the capture date and attribution and hides them on deselection.
+The available 38 groups do not imply complete or verified scores.
+
 V1 is display-only. It creates no core ids, performs no fuzzy reconciliation,
 and cannot feed the CC0 match index, model training, forecast sealing,
 settlement, calibration, artifacts or exports. A newer community fact does not

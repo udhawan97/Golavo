@@ -65,7 +65,7 @@
         "event_type": {
           "enum": [
             "followed", "unfollowed", "refollowed", "match_repointed",
-            "identity_unresolved", "kickoff_changed", "venue_changed",
+            "identity_unresolved", "kickoff_changed", "kickoff_reminder", "venue_changed",
             "score_published", "settlement_available", "settlement_recorded",
             "source_revision_available", "source_conflict", "source_unavailable",
             "source_recovered"

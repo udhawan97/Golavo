@@ -102,6 +102,54 @@
   <sub><strong>Games first.</strong> A fresh install opens on football: search, leagues, recent results, and any honestly available upcoming fixtures.</sub>
 </p>
 
+### Premier League matchday in source builds
+
+On **Leagues → Premier League**, open the next match for a speculative preview.
+Elo and Dixon–Coles estimate outcomes separately using recorded history before kickoff.
+Read the results cutoff beside the preview. The bundled December snapshot has
+60 scores through October 12 and exact times for all 380 fixtures. On December 23,
+100 past kickoffs still lacked scores. Season simulations wait for those results.
+If you already use a downloaded data generation, a rejected refresh keeps
+your last verified copy. Its scores and kickoff times may be older than the
+bundled ones. Check the source status before relying on a reminder.
+
+- **Check for missing results.** In Settings, set **Approved-source refresh**
+  to **Refresh while Golavo is open**. A failed check preserves the previous
+  data. The table and models use only approved history.
+- **See newer scores for free.** On first use of OpenLigaDB, read the licence
+  on the Premier League page and choose **Turn on automatic scores**. This
+  checks just the Premier League while Golavo is visible. After a successful
+  check it waits at least 12 hours. Browse saved scores by round. You can
+  stop or change the selection under **Settings → OpenLigaDB community
+  overlay**. Existing users can select Premier League there and choose
+  **On launch and periodically while open**. If a competition conflicts,
+  review the selection before retrying. Community scores are attributed,
+  stored separately and excluded from the table, predictions and settlement.
+- **Compare the games.** Choose a gameweek and **Show probabilities** to run
+  local previews. Switch between fixtures and the league table for either
+  model. Each row in the table shows the club's chances in that match,
+  including a win on the road. A short history can leave a match without
+  estimates. **Methods and papers** explains how to read the models and
+  compare their historical tests.
+- **Get a reminder.** Follow an upcoming game. Enable **Premier League kickoff
+  reminders**, use **Check approved sources** within 24 hours of kickoff and keep
+  Golavo open around 30 minutes before the match. A fresh, matching schedule is
+  required. Check the inbox or separately allow desktop alerts in Settings.
+- **Compare a market.** In the desktop match view, find **Outside signals**.
+  Polymarket is a manual, keyless check for personal use where available.
+  Kalshi prices come only through The Odds API. This optional check requires
+  your own free-tier key in the desktop launch environment as
+  `GOLAVO_ODDS_API_FREE_KEY`. Leave it unset to avoid quota use. Never put it
+  in a frontend variable or repository. The app cannot verify your plan.
+  Each click requests one EPL odds snapshot. Free coverage can vary.
+  Missing, ambiguous, stale or incomplete quotes stay unavailable.
+
+Market checks disclose your IP. Polymarket receives an EPL team lookup and a
+fixture identifier. The Odds API receives the EPL market request and the free
+key in an HTTPS header. Golavo holds a comparison in memory until cleared,
+expired, replaced or closed. The displayed Yes prices and decimal odds use
+different units. Neither is an input to Golavo, a guarantee or a recommendation.
+
 ## Play the season
 
 Make the score call you believe before kickoff, then let the final result settle it. Your pick
@@ -197,7 +245,7 @@ The model gets one chance to speak before kickoff. VAR is not available for JSON
 | 👁️ | **Follow a match** — from Games or Match Cockpit | Deduplicated kickoff, venue, score, and settlement-availability changes with optional local notifications while the app is open |
 | 🗓️ | **Export followed matches** — from Settings | A static RFC 5545 calendar with stable event identities and only exact UTC kickoffs; unknown times are omitted rather than guessed |
 | 🏠 | **Build My Teams** — choose a club from a verified domestic outlook, then open its dossier | A local-only club room with a three-layer exact-identity reading: observed record, separate model voices, and competition-scoped ratings/strength/workload/run-in evidence |
-| 🧩 | **Enable OpenLigaDB** *(optional)* — accept the ODbL disclosure and choose Bundesliga 1/2/3, DFB-Pokal, or Frauen-Bundesliga | A removable, separately attributed display overlay whose bytes never enter the CC0 pack, model training, forecasts, calibration, or exports |
+| 🧩 | **Enable OpenLigaDB** *(optional)* — accept the ODbL disclosure and choose Bundesliga 1/2/3, DFB-Pokal, Frauen-Bundesliga or Premier League 2026–27 | A removable, separately attributed display overlay whose bytes never enter the CC0 pack, model training, forecasts, calibration, or exports |
 | 📡 | **Enable Sportmonks outside signals** *(optional BYOK)* — accept the provider disclosure, save your token, then fetch on one match | Attributed external probabilities, top-five lineups/player match statistics, and pre-match prices, held in memory only and structurally excluded from every Golavo forecast/score path |
 | 🔁 | **Open Transfer Desk** *(optional BYOK)* — separately enable transfers, choose one exact top-five club, then fetch | A bounded one-year arrival/departure ledger with provider IDs, completion state, reported amount preserved verbatim, visible truncation, and no invented currency or payment breakdown |
 | ✍️ | **Propose a correction** — attach a source URL and captured evidence, then review locally | An append-only untrusted candidate with conflicts and license class kept explicit; acceptance changes display context only, never authoritative data or a sealed forecast |
@@ -246,7 +294,7 @@ The model gets one chance to speak before kickoff. VAR is not available for JSON
 | **Followed matches** | Local follow/unfollow, targeted source checks, deduplicated kickoff/venue/score/settlement history, a bounded recent-update inbox, static exact-time calendar export, and optional desktop notifications. No account, cloud sync, daemon, Login Item, or LaunchAgent. |
 | **Forward calibration** | Real sealed→resolved chains stay separate from backtests. Predeclared competition/model-family cuts are held back below 30 scored seals; reliability needs 100 seals and three populated bins of at least 20, and remains descriptive rather than comparative. |
 | **Forecast-ledger archive** | Checksummed export, preview, named conflict confirmation, durable recovery journal, retained pre-restore backup, and an explicit allowlist limited to forecasts, picks, followed-match state, and a verified head-reachable checkpoint chain when present. Preview rehearses that chain in a disposable ledger; legacy archives remain readable. Browser team favorites, credentials, providers, overlays, weather, research captures, refresh generations, and caches are excluded. |
-| **License-isolated overlay** | OpenLigaDB Bundesliga 1/2/3, DFB-Pokal, and current Frauen-Bundesliga (`ffb1`) context is optional, ODbL-attributed, display-only, stored under a separate overlay root, and removable. Exact source identities are used without fuzzy or automatic CC0 merging. |
+| **License-isolated overlay** | OpenLigaDB Bundesliga 1/2/3, DFB-Pokal, Premier League 2026–27, and current Frauen-Bundesliga (`ffb1`) context is optional, ODbL-attributed, display-only, stored under a separate overlay root, and removable. Exact source identities are used without fuzzy or automatic CC0 merging. |
 | **Match Study Desk** | Separate deterministic model voices plus exact score-matrix lenses for likely score, over/under 2.5, BTTS, and home/away clean sheets. `1 / probability` is labelled a model-implied mathematical equivalent with no margin, market movement, ranking, or recommendation. Scorer, corner, and card forecasts stay explicitly unavailable without approved historical corpora and target-specific models. |
 | **Outside signals** | Sportmonks Football API v3 is optional, paid BYOK, and foreground-click-only. Top-five domestic and all day-precision matching requires exact competition/season scope and exact normalized teams with distinct numeric provider ids; other matches require exact teams and kickoff and never receive Player Lens. Top-five Player Lens preserves provider player/lineup/metric identities and missingness; completed fixtures use final-stat fetch/refresh wording. Responses remain in memory and cannot enter model inputs, verdicts, seals, settlement, calibration, scoring, AI evidence, or exports. No logos, bookmaker links, affiliate tracking, advice, or bet placement. |
 | **Selected-match player dossiers** | A player row in the already-fetched Player Lens can open an exact-provider-identity reading for that fixture only. It groups supplied match values with their metric-type ids and keeps the response in memory; it is not a career profile, form series, ranking, Golavo assessment, model input, AI evidence, or export. |

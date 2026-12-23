@@ -1,5 +1,79 @@
 # Engineering maintenance log
 
+## 2026-12-23 — macOS startup on PR #172
+
+**IN_PROGRESS** · CAPO `Ur5v45` resumes `feat/premier-league-gameweeks` at
+`c70c9a7cec35572cd26aff91231ff77b12035e58` against main
+`62a0a0d3379cdeb888a9afbaebfa70afaac5130c`. Two four-role plan rounds
+covered P2/P4 startup, the frozen runtime, signature isolation and the startup
+screen. The previous one-file build exceeded the unchanged 30 s smoke budget
+under load. Measure launch to health, index and first analysis separately.
+Keep existing data, updater signatures and the Windows one-file layout intact.
+The P4a failure test restored the engine with the focused retry button, but
+stopping it after startup left “Live” beside “Load failed” in the league view.
+The same claim covers the source label and read guidance in `ui/src/lib/api.ts`
+and `api.test.ts`. Check both alerts, Settings and the desk after reopening.
+Candidate review reproduced a missing-signature failure in the new Mac layout.
+Include the linked packs directory in `ingest/snapshot.py` and test bundled
+and external paths in `test_pack_signatures.py` before integration.
+The [delivery PR](https://github.com/udhawan97/Golavo/pull/172) records final
+evidence, remaining gates and claim release. Revert this slice through review
+if runtime integrity, startup or installer collection regresses.
+
+## 2026-12-23 — Premier League results and match reminders
+
+**IN_PROGRESS** · CAPO `gPZlDs` on `feat/premier-league-gameweeks` from
+`62a0a0d3379cdeb888a9afbaebfa70afaac5130c` (released version 0.20.0).
+Owner-prioritized P3/P4. Two four-role plan rounds covered the original work
+and two more covered the expanded scope before implementation. The linked
+delivery PR is the record for the final SHA, review, CI and integration state.
+
+- The owner extended the matchday work to gameweek and table views. Use the
+  published round and existing match predictions. Avoid inferring a round from
+  the date or blending model outputs. Two further four-role plan rounds covered
+  these changes. The signed-off replacement starts from the identical tree of
+  draft #171. Its hosted results belong to that earlier commit only.
+- Two further plan rounds covered automatic gap checks and the research
+  references. The default OpenLigaDB group hit a competition conflict on
+  `ffb1`. First use now offers Premier League alone after explicit consent.
+  A disposable automatic launch retrieved 380 fixtures with 159 final scores
+  through Dec 20. Coverage remains display-only. Existing settings and stored
+  data block the shortcut under the lifecycle lock.
+- Safari showed eight previews and two short histories in gameweek 17. The
+  initial phone checks exposed a wide rank column and a small settings link.
+  Retesting the corrected views against the engine at 320, 375 and 1366 pixels
+  passed. Check actual club name widths as well as page overflow. Selecting a model or view must reuse the
+  round already loaded. Model Lab links the papers to held-out evaluation.
+- July had zero 2026–27 results. The England repin supplies 60 through Oct 12.
+  Rebuild exact kickoffs on refresh. Copying the old overlay put Villa–Leeds
+  at 15:00 UTC instead of 12:30. A disposable replay counted 60 additions,
+  verified a new seal and tested inbox deduplication and archive restore.
+- On Dec 23 there were 100 gaps and 220 upcoming fixtures. Keep the season
+  simulation held. Safari verified the speculative preview and both readings.
+  The separate OpenLigaDB capture yielded 159 finished scores over 38 rounds.
+  Polymarket matched the exact fixture. Kalshi via The Odds API has synthetic
+  coverage only. Both comparisons stay out of predictions and settlement.
+- The earlier candidate passed `make test`, `make validate`, `make lint`,
+  byte-identical index rebuild, UI typecheck, build, 396 unit tests and
+  168 browser checks. Recheck final results on the replacement PR.
+  Reminder submission to a real OS and installer acceptance remain unverified.
+  A full refresh still rejected 57 changed international scores. No replacement
+  was activated. A clean England check matched the shipped reference.
+- Review caught a restored pending reminder bypassing device checks and a
+  spurious revision on the first successful bundle check. Regression tests
+  reproduced both, plus malformed market prices and a league rollover conflict.
+- P1 repair for the inherited docs audit failure on #171. Automatic npm repair
+  retained both high findings and proposed a breaking Astro downgrade. Scope
+  the two overrides to SVGO. Clean Node 22.24 and 24.18 builds produced identical
+  pages and identical SVG selector output against each baseline. Three moderate
+  findings remain. Remove the overrides once SVGO declares the patched selector
+  dependencies and the same audit and parity checks pass without them.
+- Next, verify the next CC0 England revision against existing results and
+  examine the international discrepancies independently before activating a
+  replacement. Keep software publication held for native acceptance and #170.
+  The docs lock triggers a rebuild of the existing Pages site on merge.
+  Roll back by reviewed revert, preserving user history and the last good index.
+
 ## 2026-12-18 — CAPO direct updates and startup
 
 **IN_PROGRESS** · Run `8bTm62` resumes [#167](https://github.com/udhawan97/Golavo/pull/167)

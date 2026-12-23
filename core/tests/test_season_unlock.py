@@ -47,7 +47,7 @@ def test_bundled_index_certifies_the_2026_27_schedule(
     season = index[index["competition"].eq(label) & index["season"].eq(SEASON)]
 
     certificate = certify_schedule(
-        season, expected_teams=rule.expected_teams, as_of_utc="2026-08-01T00:00:00Z"
+        season, expected_teams=rule.expected_teams, as_of_utc="2026-12-11T14:57:23Z"
     )
 
     assert certificate["observed_matches"] == published
@@ -68,7 +68,7 @@ def test_catalog_simulation_claim_is_backed_by_the_certificate(
     rule = league_rule(competition_id)
     season = index[index["competition"].eq(label) & index["season"].eq(SEASON)]
     certified = certify_schedule(
-        season, expected_teams=rule.expected_teams, as_of_utc="2026-08-01T00:00:00Z"
+        season, expected_teams=rule.expected_teams, as_of_utc="2026-12-11T14:57:23Z"
     )["complete_fixture_list"]
 
     # The catalog may only promise a seeded outlook where the schedule certifies.
@@ -81,10 +81,20 @@ def test_fixture_rows_are_never_training_rows(index: pd.DataFrame, competition_i
     """A scheduled fixture carries no result, so it can never train a forecast."""
     label, _ = DOMESTIC[competition_id]
     season = index[index["competition"].eq(label) & index["season"].eq(SEASON)]
-    assert not season["is_complete"].any()
-    assert not season["training_eligible"].any()
-    assert season["training_source_id"].isna().all()
-    assert season["result_source_id"].isna().all()
+    unplayed = season.loc[~season["is_complete"]]
+    assert len(unplayed) == len(season) - (60 if competition_id == "england-premier-league" else 0)
+    assert not unplayed["training_eligible"].any()
+    assert unplayed["training_source_id"].isna().all()
+    assert unplayed["result_source_id"].isna().all()
+    if competition_id == "england-premier-league":
+        scored = season.loc[season["is_complete"]]
+        assert scored["training_eligible"].all()
+        assert scored["training_source_id"].eq("openfootball-england").all()
+        assert scored["result_source_id"].eq("openfootball-england").all()
+        certificate = certify_schedule(
+            season, expected_teams=20, as_of_utc="2026-12-23T17:35:00Z"
+        )
+        assert certificate["past_result_gaps"] == 100
 
 
 def test_every_row_has_its_own_upstream_fixture_key(index: pd.DataFrame) -> None:
