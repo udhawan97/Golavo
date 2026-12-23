@@ -3,13 +3,13 @@
     {
       "license": "CC0-1.0",
       "raw_sha256": {
-        "2026-27/1-premierleague.txt": "ec7f37c90517fe8d697bff0e8be9ce87d2bb54e11c67c0883c5bf5c955aa9e91"
+        "2026-27/1-premierleague.txt": "4ac909b3d483b71345a06e7649744b2d9a2b3ab68cbdad1866d12372fbebc03a"
       },
-      "retrieved_at_utc": "2026-07-02T16:05:26Z",
+      "retrieved_at_utc": "2026-12-11T14:57:23Z",
       "sha256_file": "2026-27.en.1.txt",
       "source_id": "openfootball-england",
-      "upstream_committed_at_utc": "2026-07-02T16:05:26Z",
-      "upstream_ref": "afc118c3314171ef0b2cbb43ea0144ca3ebaf0b9",
+      "upstream_committed_at_utc": "2026-12-11T14:57:23Z",
+      "upstream_ref": "6e4993ec11ef5f5951ad0d6406f2c98eafa57c34",
       "url": "https://github.com/openfootball/england"
     }
   ],
@@ -98,7 +98,7 @@
     {
       "name": "2026-27.en.1.txt",
       "season": "2026-27",
-      "sha256": "ec7f37c90517fe8d697bff0e8be9ce87d2bb54e11c67c0883c5bf5c955aa9e91",
+      "sha256": "4ac909b3d483b71345a06e7649744b2d9a2b3ab68cbdad1866d12372fbebc03a",
       "source_match_count": 380
     },
     {
@@ -107,11 +107,11 @@
     },
     {
       "name": "field_provenance.csv",
-      "sha256": "e9a0f506d48aa3385d66201dd003c16e588595e5ed713f9508e4a27c9fc1c4db"
+      "sha256": "fe75ea1a648e69e899b0302825c15803ffa9c9deefe7edc0606440e141850844"
     },
     {
       "name": "kickoffs.csv",
-      "sha256": "9d3754b161f52370890a51cca3d66b40708ff61e6d6ab0ea18aa887c8b4e848a"
+      "sha256": "87a30a5cc75fa0d21f301b7963e77f672efb05bd819ec5f812631266d2c1ab72"
     }
   ],
   "license": "CC0-1.0",

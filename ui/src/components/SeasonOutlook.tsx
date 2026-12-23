@@ -405,6 +405,9 @@ export function SeasonOutlookBody({
     </section>
   ) : null;
   if (outlook.status !== "available") {
+    const next = outlook.competition_id === "england-premier-league" &&
+      outlook.reason_code === "past_result_gaps" &&
+      outlook.remaining_fixtures.find((fixture) => Date.parse(fixture.kickoff_utc) > Date.now());
     const title = outlook.status === "complete"
       ? "Season complete"
       : outlook.reason_code === "fixtures_not_published"
@@ -413,7 +416,13 @@ export function SeasonOutlookBody({
     return (
       <>
         <div className="callout callout--info" role="status">
-          <div><div className="callout__title">{title}</div><p>{outlook.reason}</p></div>
+          <div>
+            <div className="callout__title">{title}</div>
+            <p>{outlook.reason}</p>
+            {next && <a href={`#/match/${encodeURIComponent(next.match_id)}`}>
+              Speculative match preview · {next.home_team} v {next.away_team}
+            </a>}
+          </div>
         </div>
         {currentTable}
       </>

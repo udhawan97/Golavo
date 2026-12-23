@@ -831,6 +831,41 @@ def _row_to_dict(
     }
 
 
+def _upcoming(frame: Any, ko: Any, now: Any) -> Any:
+    # An unknown clock stays on the board throughout its UTC date.
+    today = ko >= now.normalize()
+    if "kickoff_precision" not in frame:
+        return today
+    exact = frame["kickoff_precision"].eq("exact").fillna(False)
+    return (ko > now) | (today & ~exact)
+
+
+def _pl_coverage(frame: Any, now: Any) -> dict[str, Any] | None:
+    import pandas as pd
+
+    if "identity_source_id" not in frame:
+        return None
+    season = now.year - (now.month < 7)
+    start = pd.Timestamp(season, 7, 1, tz="UTC")
+    league = frame.loc[
+        frame["competition"].eq("English Premier League")
+        & frame["identity_source_id"].eq("openfootball-england")
+    ]
+    ko = pd.to_datetime(league["kickoff_utc"], utc=True)
+    past = (ko >= start) & ~_upcoming(league, ko, now)
+    scored = league[["home_score", "away_score"]].notna().all(axis=1)
+    played = league["is_complete"].fillna(False) & scored
+    missing = int((past & ~played).sum())
+    if not missing:
+        return None
+    results = ko.loc[past & played]
+    return {
+        "results": len(results),
+        "latest_result_utc": _iso_utc(results.max()) if len(results) else None,
+        "missing": missing,
+    }
+
+
 def search_matches(
     q: str,
     competition: str | None = None,
@@ -907,12 +942,8 @@ def search_matches(
     if status == "played":
         sel = sel.loc[played]
     elif status == "upcoming":
-        # kickoff is a 00:00 UTC day proxy, so compare against the START of today,
-        # not `now` — otherwise a fixture drops out of "upcoming" at UTC midnight on
-        # its own match day (kickoff 00:00 < now), exactly when interest peaks.
-        today = pd.Timestamp.now(tz="UTC").normalize()
         kickoff = pd.to_datetime(sel["kickoff_utc"], utc=True)
-        sel = sel.loc[(~played) & (kickoff >= today)]
+        sel = sel.loc[(~played) & _upcoming(sel, kickoff, pd.Timestamp.now(tz="UTC"))]
 
     total = int(len(sel))
 
@@ -957,7 +988,14 @@ def get_match(
     by_match_id, by_fixture = artifact_links(Path(forecasts_dir))
     match = _row_to_dict(row, by_match_id, by_fixture)
     _forecasts, linked_by = _links_for_row(row, by_match_id, by_fixture)
-    return {"schema_version": SCHEMA_VERSION, "match": match, "linked_by": linked_by}
+    detail = {"schema_version": SCHEMA_VERSION, "match": match, "linked_by": linked_by}
+    if match["competition"] == "English Premier League" and not match["is_complete"]:
+        import pandas as pd
+
+        now = pd.Timestamp.now(tz="UTC")
+        if pd.Timestamp(match["kickoff_utc"]) > now:
+            detail["premier_league_results"] = _pl_coverage(frame, now)
+    return detail
 
 
 def recent_matches(
@@ -969,8 +1007,8 @@ def recent_matches(
 ) -> dict[str, Any]:
     """The Games home rails: upcoming fixtures and the most recent results.
 
-    ``upcoming`` = scheduled rows (no result) with a kickoff at or after the start
-    of today, soonest first; ``recent`` = completed rows, newest first. Both are
+    ``upcoming`` = future exact fixtures and untimed fixtures from today.
+    ``recent`` = completed rows, newest first. Both are
     capped at ``limit`` and may be narrowed to one ``competition`` or one
     ``source_kind`` (e.g. all internationals). Pure navigation over the frozen
     index — never a forecast, never a computed number. When no forward fixtures
@@ -988,11 +1026,11 @@ def recent_matches(
 
     played = frame["is_complete"].astype("boolean").fillna(False).astype(bool)
     ko = pd.to_datetime(frame["kickoff_utc"], utc=True)
-    today = pd.Timestamp.now(tz="UTC").normalize()
+    upcoming = ~played & _upcoming(frame, ko, pd.Timestamp.now(tz="UTC"))
 
     upcoming_sel = (
-        frame.loc[(~played) & (ko >= today)]
-        .assign(_ko=ko.loc[(~played) & (ko >= today)])
+        frame.loc[upcoming]
+        .assign(_ko=ko.loc[upcoming])
         .sort_values(by=["_ko", "match_id"], ascending=[True, True], kind="mergesort")
         .head(limit)
     )
@@ -1033,8 +1071,8 @@ def matches_window(
         calendar window; when the bundled snapshot is stale it degrades to "the most
         recent week/month of results in this data" and is never misleadingly empty.
         The UI labels the real range and flags staleness honestly.
-      * ``upcoming`` — scheduled rows (no result) with a kickoff at or after the
-        start of today, soonest first. Calendar-relative and honestly empty when the
+      * ``upcoming`` — future exact fixtures and untimed fixtures from today.
+        Calendar-relative and honestly empty when the
         snapshot holds no forward fixtures.
 
     Grouping/curation is left to the UI (a product concern). ``competitions`` counts
@@ -1048,16 +1086,17 @@ def matches_window(
 
     played = frame["is_complete"].astype("boolean").fillna(False).astype(bool)
     ko = pd.to_datetime(frame["kickoff_utc"], utc=True)
-    today = pd.Timestamp.now(tz="UTC").normalize()
+    now = pd.Timestamp.now(tz="UTC")
 
     played_ko = ko.loc[played]
     latest_result = played_ko.max() if not played_ko.empty else None
     latest_result_utc = _iso_utc(latest_result) if latest_result is not None else None
 
     if window == "upcoming":
-        sel = frame.loc[(~played) & (ko >= today)].assign(_ko=ko.loc[(~played) & (ko >= today)])
+        upcoming = ~played & _upcoming(frame, ko, now)
+        sel = frame.loc[upcoming].assign(_ko=ko.loc[upcoming])
         sel = sel.sort_values(by=["_ko", "match_id"], ascending=[True, True], kind="mergesort")
-        window_start_utc = _iso_utc(today)
+        window_start_utc = _iso_utc(now.normalize())
         window_end_utc = None
     elif window in WINDOW_DAYS:
         days = WINDOW_DAYS[window]
@@ -1086,6 +1125,7 @@ def matches_window(
     return {
         "schema_version": SCHEMA_VERSION,
         "window": window,
+        "premier_league_results": _pl_coverage(frame, now) if window == "upcoming" else None,
         "window_start_utc": window_start_utc,
         "window_end_utc": window_end_utc,
         "latest_result_utc": latest_result_utc,

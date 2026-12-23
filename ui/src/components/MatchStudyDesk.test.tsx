@@ -61,6 +61,7 @@ describe("MatchStudyDesk", () => {
     const html = renderToStaticMarkup(createElement(MatchStudyDesk, {
       analysis, loading: false, error: null, unavailableReason: null, onRetry: () => {}, home: "Alpha", away: "Beta",
     }));
+    expect(html).toContain("Speculative prediction.");
     expect(html).toContain("Elo ratings");
     expect(html).toContain("Dixon–Coles");
     expect(html).toContain("Voices split");

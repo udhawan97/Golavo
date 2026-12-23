@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
-from golavo_server import follows
+from golavo_server import follows, personal_archive, refresh_sources
 from golavo_server import main as server_main
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -360,3 +361,150 @@ def test_follow_runtime_path_is_inside_ledger(monkeypatch, tmp_path: Path) -> No
     ledger = tmp_path / "Application Support" / "Golavo" / "ledger"
     monkeypatch.setenv("GOLAVO_DATA_DIR", str(ledger))
     assert runtime.follows_dir() == ledger / "follows"
+
+
+def _premier_follow(tmp_path):
+    source = refresh_sources.ENGLAND
+    now = datetime.fromisoformat("2026-12-26T12:00:00Z")
+    match = _match(
+        competition="English Premier League",
+        source_id=refresh_sources.FOOTBALL,
+        source_kind="club",
+        kickoff_precision="exact",
+        kickoff_utc="2026-12-26T12:30:00Z",
+        upstream_fixture_key="openfootball-england:2026-27:17:example-test",
+        provenance={"identity": source, "kickoff": source, "result": None, "venue": None},
+    )
+    follows.follow_match(match, ledger=tmp_path, now=now)
+    status = {
+        "source_id": source,
+        "active_ref": "a" * 40,
+        "observed_ref": "a" * 40,
+        "health": "current",
+        "last_checked_at_utc": "2026-12-25T12:05:00Z",
+        "current_paths": ["2026-27/1-premierleague.txt"],
+        "capability": "partial",
+        "season": "2026-27",
+    }
+    return (
+        match,
+        status,
+        {
+            "ledger": tmp_path,
+            "frame": _frame(match),
+            "index_fingerprint": "f" * 64,
+            "generation_id": "g_" + "1" * 64,
+            "source_status": {source: status},
+            "now": now,
+        },
+    )
+
+
+@pytest.mark.parametrize("native", [True, False])
+def test_due_reminder_survives_restart_revision_and_archive(tmp_path, native):
+    ledger = tmp_path / "ledger"
+    match, status, args = _premier_follow(ledger)
+    assert follows.source_ids(ledger=ledger) == [refresh_sources.ENGLAND]
+    follows.update_settings(native, ledger=ledger, notifications_supported=True)
+    assert not follows.reconcile(**args)["event_ids"]
+    args["kickoff_reminders"] = True
+    with pytest.raises(follows.FollowError, match="generation|index"):
+        follows.reconcile(**args, generation_commit=lambda _: False)
+    result = follows.reconcile(**args)
+    assert len(result["event_ids"]) == 1
+    assert len(result["reminders"]) == int(native)
+    assert not follows.claim_notifications(ledger=ledger)["events"]
+    status["observed_ref"] = status["active_ref"] = "b" * 40
+    assert not follows.reconcile(**args)["event_ids"]
+    listing = follows.list_follows(ledger=ledger)
+    schema = Path(__file__).resolve().parents[2] / "docs/contracts/followed_match.schema.json"
+    Draft202012Validator(json.loads(schema.read_text()), format_checker=FormatChecker()).validate(
+        listing
+    )
+    events = [e for e in listing["items"][0]["events"] if e["event_type"] == "kickoff_reminder"]
+    assert len(events) == 1
+    assert events[0]["notification_status"] == ("claimed" if native else "not_eligible")
+    assert events[0]["effective_at_utc"] == match["kickoff_utc"]
+    archive, _ = personal_archive.export_archive(ledger)
+    target = tmp_path / "restored"
+    preview, _ = personal_archive.inspect_archive(archive, ledger=target)
+    personal_archive.restore_archive(
+        archive, ledger=target, preview_token=preview["restore_preview_token"]
+    )
+    args["ledger"] = target
+    assert not follows.reconcile(**args)["event_ids"]
+    args["frame"] = _frame({**match, "kickoff_utc": "2026-12-26T13:30:00Z"})
+    args["now"] += timedelta(hours=1)
+    status["last_checked_at_utc"] = "2026-12-26T12:55:00Z"
+    assert len(follows.reconcile(**args)["event_ids"]) == 2
+
+
+def test_ineligible_reminders_never_fire(tmp_path):
+    match, status, args = _premier_follow(tmp_path)
+    source = refresh_sources.ENGLAND
+
+    def due(offset=0, **changes):
+        now = args["now"] + timedelta(seconds=offset)
+        return follows._reminder_due(match, {source: {**status, **changes}}, now.isoformat())
+
+    assert due(120) and not due(-1) and not due(121) and not due(1800)
+    for health in ("stale", "offline", "backoff", "conflict", "unavailable", "invalid"):
+        assert not due(health=health)
+    for checked in (None, "bad", "2026-12-25T11:59:59Z", "2026-12-26T12:00:01Z"):
+        assert not due(last_checked_at_utc=checked)
+    assert not due(observed_ref="b" * 40) and not due(active_ref=None)
+    assert not due(current_paths=[]) and not due(capability="last-known-good")
+    assert not due(season="2025-26")
+    match["kickoff_precision"] = "day"
+    assert not due()
+    match["kickoff_precision"] = "exact"
+    match["is_complete"] = True
+    assert not due()
+    follow = follows.list_follows(ledger=tmp_path)["items"][0]
+    follows.unfollow(follow["follow_id"], ledger=tmp_path)
+    assert not follows.reconcile(**args, kickoff_reminders=True)["event_ids"]
+
+
+def test_checked_bundle_is_eligible_but_rejected_or_overridden_data_is_not(tmp_path, monkeypatch):
+    from golavo_core import resources
+    from golavo_core.ingest.snapshot import co_source_descriptors
+    from golavo_server import matches, refresh_jobs, refresh_state
+
+    monkeypatch.setenv("GOLAVO_DATA_DIR", str(tmp_path))
+    match, status, args = _premier_follow(tmp_path)
+    source = refresh_sources.ENGLAND
+    ref = co_source_descriptors(resources.resource("packs", "openfootball-eng-pl"))[0][
+        "upstream_ref"
+    ]
+    status.update(health="unchanged", observed_ref=ref, active_ref=None)
+    job = {"mode": "check", "state": "done", "result": {"observed": {source: ref}}}
+    state = {"sources": {source: status}, "job": job}
+    monkeypatch.setattr(refresh_state, "load_state", lambda: state)
+
+    def checked():
+        return next(row for row in refresh_jobs.status()["sources"] if row["source_id"] == source)
+
+    args.update(generation_id=None, kickoff_reminders=True)
+    status["quarantined_ref"] = ref
+    args["source_status"][source] = checked()
+    assert checked()["health"] == "conflict"
+    follows.reconcile(**args)
+
+    def events():
+        return [
+            e["event_type"] for e in follows.list_follows(ledger=tmp_path)["items"][0]["events"]
+        ]
+
+    assert "source_conflict" in events() and "kickoff_reminder" not in events()
+    status.pop("quarantined_ref")
+    with monkeypatch.context() as m:
+        m.setattr(matches, "INDEX_PATH", tmp_path / "other.parquet")
+        assert checked()["active_ref"] is None
+    with monkeypatch.context() as m:
+        m.setitem(job, "mode", "refresh")
+        assert checked()["active_ref"] is None
+    assert checked()["active_ref"] == ref
+    args["source_status"][source] = checked()
+    follows.reconcile(**args)
+    assert events().count("kickoff_reminder") == 1
+    assert not follows.reconcile(**args)["event_ids"]

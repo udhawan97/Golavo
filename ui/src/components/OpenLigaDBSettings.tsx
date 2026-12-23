@@ -10,6 +10,7 @@ const COMPETITIONS: Array<{ shortcut: OpenLigaDBShortcut; label: string }> = [
   { shortcut: "bl3", label: "3. Liga" },
   { shortcut: "dfb", label: "DFB-Pokal" },
   { shortcut: "ffb1", label: "Frauen-Bundesliga" },
+  { shortcut: "pl", label: "Premier League (England, 2026–27)" },
 ];
 
 function when(value: string | null): string {
@@ -186,7 +187,7 @@ export function OpenLigaDBSettings() {
           <p className="settings__hint" style={{ margin: 0 }}>
             <b>Community overlay preview</b> — source-local identities, not Golavo fixtures.
           </p>
-          {overlay.matches.slice(0, 6).map((match) => (
+          {overlay.matches.filter((m) => status.selected_competitions.includes(m.shortcut)).slice(0, 6).map((match) => (
             <div className="settings__row" key={match.source_match_id}>
               <span>{match.home_team_name} — {match.away_team_name}</span>
               <span className="small dim" style={{ textAlign: "right" }}>

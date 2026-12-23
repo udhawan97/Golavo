@@ -1,5 +1,32 @@
 # Engineering maintenance log
 
+## 2026-12-23 — Premier League results and match reminders
+
+**IN_PROGRESS** · CAPO `gPZlDs` on `fix/premier-league-matchday` from
+`62a0a0d3379cdeb888a9afbaebfa70afaac5130c` (released version 0.20.0).
+Owner-prioritized P3/P4. Two four-role plan rounds covered the original work
+and two more covered the expanded scope before implementation. The linked
+delivery PR is the record for the final SHA, review, CI and integration state.
+
+- July had zero 2026–27 results. The England repin supplies 60 through Oct 12.
+  Rebuild exact kickoffs on refresh. Copying the old overlay put Villa–Leeds
+  at 15:00 UTC instead of 12:30. A disposable replay counted 60 additions,
+  preserved seals and tested inbox deduplication and archive restore.
+- On Dec 23 there were 100 gaps and 220 upcoming fixtures. Keep the season
+  simulation held. Safari verified the speculative preview and both readings.
+  The separate OpenLigaDB capture yielded 159 finished scores over 38 rounds.
+  Polymarket matched the exact fixture. Kalshi via The Odds API has synthetic
+  coverage only. Both comparisons stay out of predictions and settlement.
+- Local checks included `make test`, `make validate`, `make lint`, byte-identical
+  index rebuild, UI typecheck, build, 393 unit tests and 168 browser checks.
+  Reminder submission to a real OS and installer acceptance remain unverified.
+  A full refresh still rejected 57 changed international scores. No replacement
+  was activated. A clean England check matched the shipped reference.
+- Next, verify the next CC0 England revision against existing results and
+  examine the international discrepancies independently before activating a
+  replacement. Keep release and Pages held for native acceptance and #170.
+  Roll back by reviewed revert, preserving user history and the last good index.
+
 ## 2026-12-18 — CAPO direct updates and startup
 
 **IN_PROGRESS** · Run `8bTm62` resumes [#167](https://github.com/udhawan97/Golavo/pull/167)

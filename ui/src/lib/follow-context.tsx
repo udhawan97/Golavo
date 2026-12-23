@@ -7,10 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
-import type { FollowListResponse, FollowSettings, FollowedMatch } from "./contract";
+import type { FollowEvent, FollowListResponse, FollowSettings, FollowedMatch } from "./contract";
 import {
   HAS_BACKEND,
   claimFollowNotifications,
+  fetchDataRefreshStatus,
   fetchFollowSettings,
   fetchFollows,
   followMatch,
@@ -60,6 +61,8 @@ export interface FollowController {
   reload: () => Promise<void>;
   markRead: (eventIds: string[]) => Promise<void>;
   markAllRead: () => Promise<void>;
+  kickoffReminders: boolean;
+  setKickoffReminders: (enabled: boolean) => void;
   enableNotifications: () => Promise<LocalNotificationPermission>;
   disableNotifications: () => Promise<void>;
   removeHistory: () => Promise<void>;
@@ -86,7 +89,20 @@ export async function fetchAllActiveFollows(): Promise<FollowListResponse> {
   return { ...latest, items, total: latest.total };
 }
 
+const REMINDER_KEY = "golavo.plKickoffReminders";
+
+function remindersEnabled(): boolean {
+  try { return localStorage.getItem(REMINDER_KEY) === "1"; }
+  catch { return false; }
+}
+
+function due(iso: string | null): boolean {
+  const lead = Date.parse(iso ?? "") - Date.now();
+  return lead >= 28 * 60_000 && lead <= 30 * 60_000;
+}
+
 export function useFollowController(backendReady: boolean): FollowController {
+  const [kickoffReminders, setReminders] = useState(remindersEnabled);
   const [list, setList] = useState<FollowListResponse>(EMPTY_LIST);
   const [settings, setSettings] = useState<FollowSettings>(EMPTY_SETTINGS);
   const [permission, setPermission] = useState<LocalNotificationPermission>("unsupported");
@@ -123,9 +139,42 @@ export function useFollowController(backendReady: boolean): FollowController {
     }
   }, [backendReady]);
 
-  const deliverPending = useCallback(async () => {
+  const setKickoffReminders = (enabled: boolean) => {
+    try {
+      localStorage.setItem(REMINDER_KEY, enabled ? "1" : "0");
+      setReminders(enabled);
+    } catch {
+      setError(new Error("Could not save the reminder preference on this device."));
+    }
+  };
+
+  const deliverPending = useCallback(async (reminders: FollowEvent[] = []) => {
     if (!backendReady) return;
     const claim = await claimFollowNotifications();
+    if (!claim.events.length && !reminders.length) return;
+    const currentPermission = await localNotificationPermission();
+    if (reminders.length) {
+      const [active, status, consent] = await Promise.all([
+        fetchAllActiveFollows(), fetchDataRefreshStatus(), fetchFollowSettings(),
+      ]);
+      const generation = status?.active_generation;
+      const source = status?.sources.find((s) => s.source_id === "openfootball-england");
+      for (const event of reminders) {
+        const follow = active.items.find((item) => item.follow_id === event.follow_id);
+        if (remindersEnabled() && consent.notifications_opt_in && consent.notifications_supported &&
+            follow?.subscription_state === "active" && follow.resolution_state === "resolved" &&
+            follow.data_state === "current" && follow.current.kickoff_utc === event.effective_at_utc &&
+            due(event.effective_at_utc) &&
+            (generation ? !generation.using_previous_generation && generation.generation_id === event.generation_id
+              : status?.using_bundled_fallback && event.generation_id === null) &&
+            source?.health === "current" &&
+            source.active_ref === event.source.source_ref && source.active_ref === source.observed_ref) {
+          claim.events.push(event);
+        } else {
+          await updateFollowNotification(event.event_id, "failed", "Reminder no longer eligible");
+        }
+      }
+    }
     if (!claim.events.length) return;
     const outcome = document.hasFocus() ? "suppressed_visible" : null;
     if (outcome) {
@@ -134,7 +183,6 @@ export function useFollowController(backendReady: boolean): FollowController {
       );
       return;
     }
-    const currentPermission = await localNotificationPermission();
     if (currentPermission !== "granted") {
       await Promise.all(
         claim.events.map((event) =>
@@ -146,7 +194,7 @@ export function useFollowController(backendReady: boolean): FollowController {
       return;
     }
     try {
-      submitFollowNotification();
+      submitFollowNotification(claim.events.some((event) => event.event_type === "kickoff_reminder"));
       await Promise.all(
         claim.events.map((event) => updateFollowNotification(event.event_id, "submitted")),
       );
@@ -160,13 +208,13 @@ export function useFollowController(backendReady: boolean): FollowController {
     }
   }, [backendReady]);
 
-  const reconcile = useCallback(async () => {
+  const reconcile = useCallback(async (checkReminders = false) => {
     if (!backendReady || reconciling.current) return reconciling.current ?? Promise.resolve();
     const work = (async () => {
       try {
         setError(null);
-        await reconcileFollows();
-        await deliverPending();
+        const result = await reconcileFollows(checkReminders && remindersEnabled());
+        await deliverPending(result.reminders);
         await reload();
       } catch (cause) {
         setError(cause instanceof Error ? cause : new Error(String(cause)));
@@ -185,11 +233,28 @@ export function useFollowController(backendReady: boolean): FollowController {
     if (!backendReady) return;
     setLoading(true);
     setListStatus("loading");
-    void reconcile().finally(() => setLoading(false));
-    const onGeneration = () => void reconcile();
+    void reconcile(true).finally(() => setLoading(false));
+    const onGeneration = () => void reconcile(true);
     window.addEventListener(DATA_GENERATION_CHANGED_EVENT, onGeneration);
     return () => window.removeEventListener(DATA_GENERATION_CHANGED_EVENT, onGeneration);
   }, [backendReady, reconcile]);
+
+  useEffect(() => {
+    if (!backendReady || !kickoffReminders || !list.items.length) return;
+    const tick = () => {
+      if (list.items.some(({ current, resolution_state }) => resolution_state === "resolved" &&
+          current.competition === "English Premier League" && !current.is_complete &&
+          current.kickoff_precision === "exact" && due(current.kickoff_utc))) {
+        void reconcile(true);
+      }
+    };
+    const timer = window.setInterval(tick, 30_000);
+    window.addEventListener("focus", tick);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", tick);
+    };
+  }, [backendReady, kickoffReminders, list, reconcile]);
 
   const follow = useCallback(async (matchId: string) => {
     if (changingRef.current) return;
@@ -306,6 +371,8 @@ export function useFollowController(backendReady: boolean): FollowController {
     reload,
     markRead,
     markAllRead,
+    kickoffReminders,
+    setKickoffReminders,
     enableNotifications,
     disableNotifications,
     removeHistory,

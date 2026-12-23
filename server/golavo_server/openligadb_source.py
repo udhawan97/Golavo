@@ -31,7 +31,8 @@ API_ORIGIN = "https://api.openligadb.de"
 ATTRIBUTION = "Datenquelle: OpenLigaDB (www.openligadb.de) — Open Database License (ODbL) v1.0."
 LICENSE_URL = "https://www.openligadb.de/lizenz"
 SOURCE_URL = "https://www.openligadb.de/"
-COMPETITION_SHORTCUTS = ("bl1", "bl2", "bl3", "dfb", "ffb1")
+COMPETITION_SHORTCUTS = ("bl1", "bl2", "bl3", "dfb", "ffb1", "pl")
+DEFAULT_SHORTCUTS = ("bl1", "bl2", "bl3", "dfb", "ffb1")
 DEFAULT_INTERVAL_SECONDS = 12 * 60 * 60
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 MAX_SNAPSHOT_BYTES = 64 * 1024 * 1024
@@ -47,18 +48,19 @@ _EXPECTED_NAME_PREFIXES = {
     # OpenLigaDB used fbl1 in 2025, then published the current 2026-27 league
     # under ffb1. Golavo pins the current identity rather than silently querying
     # the retired shortcut and presenting an empty competition as coverage.
-    "ffb1": ("Frauen Fußballbundesliga",),
+    "ffb1": ("Frauen Fußballbundesliga", "1. Frauen Fußballbundesliga"),
+    "pl": ("Premier League ",),
 }
 _SEASON_RE = re.compile(r"^[0-9]{4}$")
 _APPROVED_PATHS = (
     re.compile(r"^/getavailableleagues/(?P<season>[0-9]{4})$"),
-    re.compile(r"^/getavailablegroups/(?P<shortcut>bl1|bl2|bl3|dfb|ffb1)/(?P<season>[0-9]{4})$"),
+    re.compile(r"^/getavailablegroups/(?P<shortcut>bl1|bl2|bl3|dfb|ffb1|pl)/(?P<season>[0-9]{4})$"),
     re.compile(
-        r"^/getlastchangedate/(?P<shortcut>bl1|bl2|bl3|dfb|ffb1)/"
+        r"^/getlastchangedate/(?P<shortcut>bl1|bl2|bl3|dfb|ffb1|pl)/"
         r"(?P<season>[0-9]{4})/(?P<group>[1-9][0-9]{0,2})$"
     ),
     re.compile(
-        r"^/getmatchdata/(?P<shortcut>bl1|bl2|bl3|dfb|ffb1)/"
+        r"^/getmatchdata/(?P<shortcut>bl1|bl2|bl3|dfb|ffb1|pl)/"
         r"(?P<season>[0-9]{4})/(?P<group>[1-9][0-9]{0,2})$"
     ),
 )
@@ -305,7 +307,9 @@ def _loads(payload: bytes, context: str) -> Any:
         ) from exc
 
 
-def _league_rows(payload: bytes, season: str) -> dict[str, dict[str, Any]]:
+def _league_rows(
+    payload: bytes, season: str, *, selected: tuple[str, ...] = DEFAULT_SHORTCUTS
+) -> dict[str, dict[str, Any]]:
     rows = _loads(payload, "available leagues")
     if not isinstance(rows, list):
         raise OpenLigaDBError(
@@ -318,7 +322,7 @@ def _league_rows(payload: bytes, season: str) -> dict[str, dict[str, Any]]:
                 "invalid_schema", "available league row is not an object", retryable=False
             )
         shortcut = str(row.get("leagueShortcut") or "").casefold()
-        if shortcut in COMPETITION_SHORTCUTS:
+        if shortcut in selected and shortcut in COMPETITION_SHORTCUTS:
             by_shortcut.setdefault(shortcut, []).append(row)
     resolved: dict[str, dict[str, Any]] = {}
     for shortcut, candidates in by_shortcut.items():
@@ -329,6 +333,11 @@ def _league_rows(payload: bytes, season: str) -> dict[str, dict[str, Any]]:
         name = str(row.get("leagueName") or "")
         if (
             str(row.get("leagueSeason")) != season
+            or (
+                shortcut == "pl"
+                and (season, name, row.get("leagueId"))
+                != ("2026", "Premier League 2026/2027", 5996)
+            )
             or not isinstance(sport, dict)
             or sport.get("sportId") != 1
             or not any(name.startswith(prefix) for prefix in _EXPECTED_NAME_PREFIXES[shortcut])
@@ -532,7 +541,7 @@ def capture_snapshot(
 
     leagues_path = f"/getavailableleagues/{season}"
     leagues_body = fetch_store(leagues_path, "available-leagues.json")
-    leagues = _league_rows(leagues_body, season)
+    leagues = _league_rows(leagues_body, season, selected=tuple(chosen))
     capabilities: list[dict[str, Any]] = []
     competitions: list[dict[str, Any]] = []
     for shortcut in chosen:

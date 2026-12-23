@@ -14,7 +14,7 @@ test("Matchday leads with current fixtures and keeps the World Cup in the archiv
 test("Premier League keeps live modules ahead of historical research", async ({ page }) => {
   await page.goto("/#/league/premier-league");
 
-  await expect(page.getByText("2026–27 live season desk", { exact: true })).toBeVisible();
+  await expect(page.getByText("2026–27 season desk", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "2026–27 season pulse" })).toBeVisible();
   await expect(page.getByLabel("Current season league statistics")).toContainText("Played10 / 380");
   await expect(page.getByLabel("Current season league statistics")).toContainText("Future361");

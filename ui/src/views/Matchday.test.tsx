@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MatchRow, MatchesWindowResponse } from "../lib/contract";
-import { CompetitionSection, Rail, WindowBody } from "./Matchday";
+import { CompetitionSection, GameCard, Rail, WindowBody } from "./Matchday";
 
 vi.mock("../components/FollowButton", () => ({ FollowButton: () => null }));
 
@@ -83,6 +83,9 @@ describe("Matchday progressive disclosure", () => {
       window_start_utc: null,
       window_end_utc: null,
       latest_result_utc: null,
+      premier_league_results: {
+        results: 60, latest_result_utc: "2026-10-12T19:00:00Z", missing: 100,
+      },
       total: matches.length,
       matches,
       competitions: competitions.map((competition) => ({
@@ -92,6 +95,8 @@ describe("Matchday progressive disclosure", () => {
       })),
     };
     render(<WindowBody window="upcoming" state={{ status: "ready", data }} picks={new Map()} />);
+    expect(container.textContent).toContain("the latest on 12 Oct 2026");
+    expect(container.textContent).toContain("100 past kickoffs still await scores");
     expect(container.querySelectorAll("h2.rail__title")).toHaveLength(3);
     expect(container.querySelector("h2.rail__title")?.textContent).toBe("English Premier League");
     const more = [...container.querySelectorAll("button")].find((button) => button.textContent?.includes("Show 2 more competitions"));
@@ -99,4 +104,12 @@ describe("Matchday progressive disclosure", () => {
     act(() => more?.click());
     expect(container.querySelectorAll("h2.rail__title")).toHaveLength(5);
   });
+});
+
+
+it("does not invite a prediction for a past kickoff awaiting a result", () => {
+  render(<GameCard match={{ ...match(1), kickoff_utc: "2020-01-01T12:30:00Z" }} />);
+  expect(container.textContent).toContain("Result pending");
+  expect(container.textContent).not.toMatch(/Make your call|Predict & compare|Upcoming/);
+  expect(container.querySelector(".game-card")?.getAttribute("aria-label")).toContain("result pending");
 });

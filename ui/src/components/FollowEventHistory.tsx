@@ -9,6 +9,7 @@ export const FOLLOW_EVENT_LABELS: Record<FollowEvent["event_type"], string> = {
   match_repointed: "Exact source identity updated",
   identity_unresolved: "Identity needs review",
   kickoff_changed: "Kickoff changed",
+  kickoff_reminder: "Kickoff reminder",
   venue_changed: "Location changed",
   score_published: "Score published",
   settlement_available: "Verified result available to check",
@@ -20,7 +21,7 @@ export const FOLLOW_EVENT_LABELS: Record<FollowEvent["event_type"], string> = {
 };
 
 export function followEventDetail(event: FollowEvent): string | null {
-  if (event.event_type === "kickoff_changed") {
+  if (event.event_type === "kickoff_changed" || event.event_type === "kickoff_reminder") {
     const value = event.after?.kickoff_utc;
     return typeof value === "string" ? `Source-backed kickoff: ${utc(value)}` : null;
   }

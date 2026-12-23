@@ -51,7 +51,7 @@
     },
     {
       "license": "CC0-1.0",
-      "manifest_sha256": "d4859ebcfa6336de3384de2f3e1b27122f8960ccffcf20cb86a081fffd340f6b",
+      "manifest_sha256": "3c2d5f0e0915ac29ae6ee2d3f01d679dc6caead2fd07ca59b6c12160eae56f0f",
       "pack": "openfootball-eng-pl",
       "source_id": "openfootball-football-json",
       "upstream_ref": "a5dd38b3bcbe3aa2477cf400f569264253d51431"
@@ -78,7 +78,7 @@
       "upstream_ref": "a5dd38b3bcbe3aa2477cf400f569264253d51431"
     }
   ],
-  "parquet_sha256": "36b180b81d1e4895456d39d73cae8e1a459b71ce56516e1b1905bdb38c9e7a2d",
+  "parquet_sha256": "6cea36757f2276983650e5ac280b06b650c55c67e3cd3ccf0a1273a545e0db62",
   "row_count": 100525,
   "schema_version": "0.5.0"
 }

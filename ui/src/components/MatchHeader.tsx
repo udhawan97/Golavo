@@ -7,7 +7,7 @@
  * drawer, where an auditor looks for it, instead of bleeding into the headline.
  */
 import type { ReactNode } from "react";
-import { kickoffRelative, utcDate } from "../lib/format";
+import { fixtureTime, kickoffRelative } from "../lib/format";
 import { CalendarIcon, PinIcon, TrophyIcon } from "./icons";
 import { MetaItem, MetaLine } from "./primitives";
 
@@ -16,6 +16,7 @@ export function MatchHeader({
   away,
   competition,
   kickoffUtc,
+  kickoffPrecision,
   location,
   chips,
   right,
@@ -27,6 +28,7 @@ export function MatchHeader({
   away: string;
   competition: string;
   kickoffUtc: string;
+  kickoffPrecision?: "exact" | "day";
   location: string;
   chips?: ReactNode;
   right?: ReactNode;
@@ -47,7 +49,7 @@ export function MatchHeader({
       <MetaLine>
         <MetaItem icon={<TrophyIcon />}>{competition}</MetaItem>
         <MetaItem icon={<CalendarIcon />}>
-          <span className="num">{utcDate(kickoffUtc)}</span>
+          <span className="num">{fixtureTime(kickoffUtc, kickoffPrecision)}</span>
           {kickoffRelative(kickoffUtc) && (
             <> <span className="dim">· {kickoffRelative(kickoffUtc)}</span></>
           )}

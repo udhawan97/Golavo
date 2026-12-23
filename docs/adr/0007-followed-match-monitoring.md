@@ -44,14 +44,29 @@ score feed.
    permission. They are generic, best-effort submissions for changes detected
    while Golavo is running. The durable in-app event remains authoritative.
 
+### Premier League reminders
+
+An additional device preference defaults off. While open, the app checks local
+time every 30 seconds and on focus. Between 30 and 28 minutes before an exact
+kickoff it can record one inbox event per follow and kickoff. No catch-up or
+network call is triggered. A changed kickoff can qualify once at the new time.
+
+The fixture must be resolved and unplayed. The approved England reference,
+current season path and check within 24 hours must agree. Absent an active
+generation, a successful check can confirm the bundled index, matching pack
+manifest and co-source without activating anything. Overrides, previous
+generations, time uncertainty, stale sources and quarantined revisions do not
+qualify. Native delivery also requires existing OS consent. An uncertain OS
+submission is never retried.
+
 ## User-facing lifecycle contract
 
 > Golavo checks followed matches on launch and periodically only while the app
 > is running. Closing Golavo stops checks. No helper, Login Item, or LaunchAgent
 > is installed.
 
-> Notifications are sent only for changes Golavo detects while it is open. They
-> do not monitor matches after you quit.
+> Notifications cover detected changes and opted-in reminders while Golavo is open.
+> Closing the app stops both.
 
 ## Consequences
 

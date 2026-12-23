@@ -27,7 +27,7 @@ def test_current_domestic_season_outlook_runs_on_the_certified_schedule() -> Non
     """2026-27 is bundled and certifies, so the seeded outlook answers for real."""
     response = TestClient(server_main.app).get(
         "/api/v1/analytics/competitions/england-premier-league/season-outlook",
-        params={"as_of_utc": "2026-08-20T08:00:00Z"},
+        params={"as_of_utc": "2026-10-13T08:00:00Z"},
     )
     assert response.status_code == 200
     body = response.json()
@@ -52,6 +52,22 @@ def test_current_domestic_season_outlook_runs_on_the_certified_schedule() -> Non
         assert sum(team["relegation"] for team in voice["teams"]) == pytest.approx(3.0, abs=1e-6)
 
 
+@pytest.mark.parametrize(("cutoff", "reason"), [
+    ("2026-08-20T08:00:00Z", "future_result_leak"),
+    ("2026-12-23T17:35:00Z", "past_result_gaps"),
+])
+def test_premier_league_projections_require_an_honest_cutoff(cutoff, reason):
+    response = TestClient(server_main.app).get(
+        "/api/v1/analytics/competitions/england-premier-league/season-outlook",
+        params={"as_of_utc": cutoff},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "blocked"
+    assert body["reason_code"] == reason
+    assert not body["voices"]
+
+
 def test_a_season_with_no_published_fixtures_still_fails_closed() -> None:
     """The certificate is enforced per request: an unpublished season gets no numbers."""
     response = TestClient(server_main.app).get(
@@ -71,7 +87,7 @@ def test_a_season_with_no_published_fixtures_still_fails_closed() -> None:
 def test_conditional_season_scenario_is_ephemeral_and_contract_valid() -> None:
     client = TestClient(server_main.app)
     path = "/api/v1/analytics/competitions/england-premier-league"
-    params = {"as_of_utc": "2026-08-20T08:00:00Z"}
+    params = {"as_of_utc": "2026-10-13T08:00:00Z"}
     base = client.get(f"{path}/season-outlook", params=params).json()
     fixtures = base["remaining_fixtures"][:2]
     forced_results = [
