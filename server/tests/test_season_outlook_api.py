@@ -68,6 +68,18 @@ def test_premier_league_projections_require_an_honest_cutoff(cutoff, reason):
     assert not body["voices"]
 
 
+def test_premier_league_keeps_verified_rounds_while_the_table_is_partial():
+    result = outlook.season("england-premier-league", as_of_utc="2026-12-23T12:00:00Z")
+    Draft202012Validator(SCHEMA, format_checker=FormatChecker()).validate(result)
+    assert result["status"] == "blocked" and not result["voices"]
+    remaining = result["remaining_fixtures"]
+    assert {m["gameweek"] for m in remaining} == set(range(17, 39))
+    week = [m for m in remaining if m["gameweek"] == 17]
+    assert len(week) == 10
+    assert week[0]["home_team"] == "Aston Villa"
+    assert week[0]["kickoff_utc"] == "2026-12-26T12:30:00Z"
+
+
 def test_a_season_with_no_published_fixtures_still_fails_closed() -> None:
     """The certificate is enforced per request: an unpublished season gets no numbers."""
     response = TestClient(server_main.app).get(

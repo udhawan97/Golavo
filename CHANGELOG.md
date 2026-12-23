@@ -8,8 +8,12 @@ aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Refresh the 2026–27 Premier League schedule, preserve corrected exact kickoffs
   and show missing results beside speculative match previews.
-- Add separate, optional OpenLigaDB community scores, foreground market
-  comparisons and opt-in reminders for verified kickoffs while the app is open.
+- Compare match probabilities by gameweek or club, see where models differ
+  and follow the methods back to the papers and historical tests.
+- Offer automatic Premier League scores on first use of OpenLigaDB. Existing
+  selections stay in Settings. Community scores remain separate from predictions.
+- Add foreground market comparisons and opt-in reminders for verified
+  kickoffs while the app is open.
   No change to the forecast engine or result settlement rules.
 
 ## [0.20.0] - 2026-09-12

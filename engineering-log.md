@@ -2,12 +2,28 @@
 
 ## 2026-12-23 — Premier League results and match reminders
 
-**IN_PROGRESS** · CAPO `gPZlDs` on `fix/premier-league-matchday` from
+**IN_PROGRESS** · CAPO `gPZlDs` on `feat/premier-league-gameweeks` from
 `62a0a0d3379cdeb888a9afbaebfa70afaac5130c` (released version 0.20.0).
 Owner-prioritized P3/P4. Two four-role plan rounds covered the original work
 and two more covered the expanded scope before implementation. The linked
 delivery PR is the record for the final SHA, review, CI and integration state.
 
+- The owner extended the matchday work to gameweek and table views. Use the
+  published round and existing match predictions. Avoid inferring a round from
+  the date or blending model outputs. Two further four-role plan rounds covered
+  these changes. The signed-off replacement starts from the identical tree of
+  draft #171. Its hosted results belong to that earlier commit only.
+- Two further plan rounds covered automatic gap checks and the research
+  references. The default OpenLigaDB group hit a competition conflict on
+  `ffb1`. First use now offers Premier League alone after explicit consent.
+  A disposable automatic launch retrieved 380 fixtures with 159 final scores
+  through Dec 20. Coverage remains display-only. Existing settings and stored
+  data block the shortcut under the lifecycle lock.
+- Safari showed eight previews and two short histories in gameweek 17. The
+  initial phone checks exposed a wide rank column and a small settings link.
+  Retesting the corrected views against the engine at 320, 375 and 1366 pixels
+  passed. Check actual club name widths as well as page overflow. Selecting a model or view must reuse the
+  round already loaded. Model Lab links the papers to held-out evaluation.
 - July had zero 2026–27 results. The England repin supplies 60 through Oct 12.
   Rebuild exact kickoffs on refresh. Copying the old overlay put Villa–Leeds
   at 15:00 UTC instead of 12:30. A disposable replay counted 60 additions,
@@ -17,8 +33,9 @@ delivery PR is the record for the final SHA, review, CI and integration state.
   The separate OpenLigaDB capture yielded 159 finished scores over 38 rounds.
   Polymarket matched the exact fixture. Kalshi via The Odds API has synthetic
   coverage only. Both comparisons stay out of predictions and settlement.
-- Local checks included `make test`, `make validate`, `make lint`, byte-identical
-  index rebuild, UI typecheck, build, 396 unit tests and 168 browser checks.
+- The earlier candidate passed `make test`, `make validate`, `make lint`,
+  byte-identical index rebuild, UI typecheck, build, 396 unit tests and
+  168 browser checks. Recheck final results on the replacement PR.
   Reminder submission to a real OS and installer acceptance remain unverified.
   A full refresh still rejected 57 changed international scores. No replacement
   was activated. A clean England check matched the shipped reference.

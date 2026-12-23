@@ -8,6 +8,7 @@ ledger.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from functools import cache
@@ -17,12 +18,13 @@ import numpy as np
 import pandas as pd
 
 from golavo_core.artifacts import DECAY_WINDOW_DAYS, MIN_TEAM_MATCHES
+from golavo_core.identity import normalize
 from golavo_core.ingest import training_rows
 from golavo_core.models import fit_model
 from golavo_core.outlook import knockout_advance_probability
 from golavo_core.standings import LeagueRule, football_season, league_rule, standings_table
 
-SEASON_OUTLOOK_SCHEMA_VERSION = "0.3.0"
+SEASON_OUTLOOK_SCHEMA_VERSION = "0.4.0"
 SEASON_OUTLOOK_RULE = "season-mc-2026.07.1"
 SEASON_OUTLOOK_LABEL = (
     "Season outlook — a seeded simulation from current model fits. Not a sealed forecast."
@@ -143,19 +145,42 @@ def _blocked(
     }
 
 
+def _premier_gameweek(row: Any) -> int | None:
+    """The source round follows a postponed match even when its date changes."""
+    if (
+        str(row.competition) != "English Premier League"
+        or str(getattr(row, "identity_source_id", None)) != "openfootball-england"
+        or str(getattr(row, "kickoff_source_id", None)) != "openfootball-england"
+        or str(getattr(row, "kickoff_precision", None)) != "exact"
+        or pd.notna(getattr(row, "home_score", None))
+        or pd.notna(getattr(row, "away_score", None))
+    ):
+        return None
+    season = football_season(row.kickoff_utc)
+    sides = f"{normalize(row.home_team)}-{normalize(row.away_team)}"
+    key = str(getattr(row, "upstream_fixture_key", ""))
+    match = re.fullmatch(
+        f"openfootball-england:{season}:([1-9]|[12][0-9]|3[0-8]):{re.escape(sides)}", key
+    )
+    return int(match[1]) if match else None
+
+
 def _remaining_fixtures(schedule: pd.DataFrame, as_of: pd.Timestamp) -> list[dict[str, Any]]:
     complete = schedule["is_complete"].astype("boolean").fillna(False)
     kickoff = pd.to_datetime(schedule["kickoff_utc"], utc=True)
     rows = schedule.loc[~complete & (kickoff > as_of)]
-    return [
-        {
+    fixtures: list[dict[str, Any]] = []
+    for row in rows.itertuples(index=False):
+        fixture: dict[str, Any] = {
             "match_id": str(row.match_id),
             "kickoff_utc": _iso(pd.Timestamp(row.kickoff_utc)),
             "home_team": str(row.home_team),
             "away_team": str(row.away_team),
         }
-        for row in rows.itertuples(index=False)
-    ]
+        if (week := _premier_gameweek(row)) is not None:
+            fixture["gameweek"] = week
+        fixtures.append(fixture)
+    return fixtures
 
 
 def _apply_forced_results(

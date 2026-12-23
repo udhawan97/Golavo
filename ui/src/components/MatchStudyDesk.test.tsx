@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MatchAnalysis } from "../lib/contract";
+import { Methodologies } from "../views/ModelLab";
 import { MatchStudyDesk } from "./MatchStudyDesk";
 
 const analysis = {
@@ -57,6 +58,29 @@ const analysis = {
 } as MatchAnalysis;
 
 describe("MatchStudyDesk", () => {
+  it("explains a leading score and a different leading outcome using the same goals voice", () => {
+    const a = structuredClone(analysis);
+    a.score_matrix!.most_likely = {home:1,away:1,probability:.18};
+    a.models[0].probs = {home:.4,draw:.4,away:.2};
+    const render = () => renderToStaticMarkup(createElement(MatchStudyDesk, {
+      analysis:a,loading:false,error:null,unavailableReason:null,onRetry:() => {},home:"Alpha",away:"Beta",
+    }));
+    const html = render();
+    expect(html).toContain("Level at displayed precision");
+    expect(html).toContain("1–1 is 18.0%");
+    expect(html).toContain("All draws together account for 30.0%");
+    expect(html).toContain("Alpha wins lead at 45.0%");
+    a.score_matrix_family = null;
+    expect(render()).not.toContain("All draws together");
+  });
+
+  it("links the model references to the local evaluation guide", () => {
+    const html = renderToStaticMarkup(createElement(Methodologies));
+    expect(html).toContain("https://doi.org/10.1016/j.ijforecast.2009.10.002");
+    expect(html).toContain("https://doi.org/10.1111/1467-9876.00065");
+    expect(html).toContain("#/lab/backtests");
+  });
+
   it("keeps model voices separate and labels mathematical equivalents narrowly", () => {
     const html = renderToStaticMarkup(createElement(MatchStudyDesk, {
       analysis, loading: false, error: null, unavailableReason: null, onRetry: () => {}, home: "Alpha", away: "Beta",

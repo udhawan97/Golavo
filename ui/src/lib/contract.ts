@@ -19,7 +19,7 @@ export const ACCEPTED_SCHEMA_VERSIONS = ["0.1.0", "0.2.0"] as const;
 export const ANALYSIS_SCHEMA_VERSION = "0.5.0" as const;
 export const PICK_SCHEMA_VERSION = "0.1.0" as const;
 export const FOLLOW_SCHEMA_VERSION = "0.1.0" as const;
-export const SEASON_OUTLOOK_SCHEMA_VERSION = "0.3.0" as const;
+export const SEASON_OUTLOOK_SCHEMA_VERSION = "0.4.0" as const;
 export type SchemaVersion = (typeof ACCEPTED_SCHEMA_VERSIONS)[number];
 
 export type ArtifactStatus = "sealed" | "scored" | "abstained" | "voided";
@@ -732,6 +732,7 @@ export interface SeasonRemainingFixture {
   kickoff_utc: string;
   home_team: string;
   away_team: string;
+  gameweek?: number;
   importance?: SeasonFixtureImportance;
 }
 

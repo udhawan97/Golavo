@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type {
   SeasonForcedResult,
   SeasonImportanceClub,
@@ -9,8 +9,8 @@ import type {
   SeasonRemainingFixture,
   SeasonStandingRow,
 } from "../lib/contract";
-import { fetchSeasonOutlook, fetchSeasonScenario } from "../lib/api";
-import { useAsync } from "../lib/hooks";
+import { fetchSeasonScenario } from "../lib/api";
+import type { AsyncState } from "../lib/hooks";
 import { BlockSkeleton } from "./states";
 import { ScrollableTable } from "./ScrollableTable";
 
@@ -396,7 +396,9 @@ export function SeasonOutlookBody({
     <section className="stack season-current-table" style={{ ["--gap" as string]: ".45rem" }}>
       <div>
         <span className="upper">Current results</span>
-        <h3 style={{ margin: 0 }}>Live table · {outlook.season.replace("-", "–")}</h3>
+        <h3 style={{ margin: 0 }}>
+          {outlook.fixture_certificate.past_result_gaps ? "Partial table" : "Live table"} · {outlook.season.replace("-", "–")}
+        </h3>
         <p className="small dim" style={{ margin: ".2rem 0 0" }}>
           Played matches only. Projections appear separately below.
         </p>
@@ -654,13 +656,9 @@ export function ScenarioBuilder({
   );
 }
 
-export function SeasonOutlook({ competitionId }: { competitionId: string }) {
-  const state = useAsync(() => fetchSeasonOutlook(competitionId), [competitionId]);
+export function SeasonOutlook({ state }: { state: AsyncState<Outlook | null> }) {
   const [scenario, setScenario] = useState<Outlook | null>(null);
-  useEffect(() => setScenario(null), [competitionId]);
-  const displayed = state.status === "ready" && scenario?.competition_id === competitionId
-    ? scenario
-    : state.status === "ready" ? state.data : null;
+  const displayed = scenario ?? (state.status === "ready" ? state.data : null);
   return (
     <section className="season-outlook stack" style={{ ["--gap" as string]: ".85rem" }} aria-labelledby="season-outlook-title">
       <header className="hgroup">
@@ -673,7 +671,7 @@ export function SeasonOutlook({ competitionId }: { competitionId: string }) {
           {displayed?.scenario ? "Conditional · never saved" : "Simulation · not a seal"}
         </span>
       </header>
-      {state.status === "loading" ? <BlockSkeleton lines={4} /> : state.status === "error" ? (
+      {state.status === "loading" ? <BlockSkeleton lines={4} /> : state.status === "error" || !state.data ? (
         <div className="callout callout--info" role="status">
           <div><div className="callout__title">Season outlook unavailable</div><p>The local season state could not be read.</p></div>
         </div>

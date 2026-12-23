@@ -4,6 +4,17 @@ import { expect, test } from "@playwright/test";
  *  horizontally at desktop, tablet, or mobile widths. Tables may scroll inside
  *  their own overflow-x container, but the document must not. */
 
+test("the gameweek table keeps the club legible beside the rank on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/tests/fixtures/gameweek.html");
+  await page.getByRole("button", { name: "Show probabilities" }).press("Enter");
+  await page.getByRole("button", { name: "League table" }).click();
+  const club = page.getByText("Example Wanderers", { exact: true });
+  await expect(club).toBeVisible();
+  expect(await club.evaluate(el => el.clientWidth)).toBeGreaterThan(110);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 const ROUTES = [
   { name: "matchday", path: "/#/" },
   { name: "sealing-guide", path: "/#/guide/sealing" },

@@ -179,6 +179,7 @@ export async function configureOpenLigaDB(input: {
   refresh_policy?: OpenLigaDBRefreshPolicy;
   selected_competitions?: OpenLigaDBShortcut[];
   accept_odbl?: boolean;
+  only_if_unconfigured?: boolean;
 }): Promise<OpenLigaDBStatus> {
   return request<OpenLigaDBStatus>("/api/v1/overlays/openligadb/settings", {
     method: "PUT",

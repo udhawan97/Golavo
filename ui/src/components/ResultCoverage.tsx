@@ -10,7 +10,8 @@ export function ResultCoverage({ data }: { data?: PremierLeagueResults | null })
         OpenFootball England has {data.results} results this season
         {data.latest_result_utc && `, the latest on ${utcDate(data.latest_result_utc)}`}.
         {" "}{data.missing} past kickoffs still await scores. Predictions use the available history
-        and may miss recent form. <a href="#/settings">Check for updates in Settings</a>
+        and may miss recent form. For automatic checks, open <a href="#/settings">Settings</a> and
+        set Approved-source refresh to “Refresh while Golavo is open”. Only validated updates apply.
       </p>
     </aside>
   );

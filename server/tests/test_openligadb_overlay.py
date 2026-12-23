@@ -705,6 +705,51 @@ def test_two_generation_rollback_and_corrupt_active_lkg_fallback(monkeypatch, tm
     assert used_previous is True
 
 
+def test_premier_setup_is_explicit_once_and_respects_opt_out(monkeypatch, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    _ledger(monkeypatch, tmp_path)
+    setup = {
+        "enabled": True,
+        "selected_competitions": ["pl"],
+        "refresh_policy": "while_open",
+        "only_if_unconfigured": True,
+    }
+    with pytest.raises(PermissionError):
+        openligadb_jobs.configure(setup)
+
+    def enable(_):
+        try:
+            return openligadb_jobs.configure({**setup, "accept_odbl": True})["enabled"]
+        except RuntimeError as exc:
+            assert "Settings" in str(exc)
+            return False
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(enable, range(2))) == [False, True]
+    settings = openligadb_state.load_settings()
+    assert settings["selected_competitions"] == ["pl"]
+    assert settings["refresh_policy"] == "while_open"
+    openligadb_jobs.configure({"enabled": False})
+    assert enable(0) is False
+    assert openligadb_state.load_settings()["enabled"] is False
+    with pytest.raises(PermissionError):
+        openligadb_jobs.coordinator().start(trigger="launch")
+
+
+@pytest.mark.parametrize("data", [b"", b"unreadable"])
+def test_quick_setup_never_replaces_existing_settings(monkeypatch, tmp_path, data):
+    _ledger(monkeypatch, tmp_path)
+    path = openligadb_state.settings_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    with pytest.raises(RuntimeError, match="Settings"):
+        openligadb_jobs.configure(
+            {"enabled": True, "accept_odbl": True, "only_if_unconfigured": True}
+        )
+    assert path.read_bytes() == data
+
+
 def test_backend_consent_defaults_disabled_and_delete_preserves_siblings(
     monkeypatch, tmp_path
 ) -> None:

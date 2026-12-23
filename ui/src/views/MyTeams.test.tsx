@@ -49,7 +49,7 @@ beforeEach(() => {
   document.body.appendChild(container);
   root = createRoot(container);
   vi.mocked(fetchSeasonOutlook).mockResolvedValue({
-    schema_version: "0.3.0",
+    schema_version: "0.4.0",
     status: "available",
     competition_id: "england-premier-league",
     season: "2026-27",
