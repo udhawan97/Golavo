@@ -90,7 +90,10 @@ export function MatchStudyDesk({
       <div>
         <span className="upper">Deterministic match study</span>
         <h2 id="study-desk-title">Study desk</h2>
-        <p>Separate model voices and exact score-matrix marginals. Fixed lenses, never ranked or averaged.</p>
+        {analysis.analysis_kind === "preview" ? (
+          <p><strong>Speculative prediction.</strong> Elo and Dixon–Coles use recorded results to estimate
+            what might happen. Missing scores can hide recent form. Neither model guarantees the result.</p>
+        ) : <p>Separate model voices and exact score-matrix marginals. Fixed lenses, never ranked or averaged.</p>}
       </div>
       <div className="study-desk__stamp">
         <span>{analysis.analysis_kind === "preview" ? "Pre-match preview" : "Leak-safe replay"}</span>

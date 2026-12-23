@@ -8,6 +8,7 @@
  * The Commentator's Notebook block always renders for a found match, which is
  * what makes a searched fixture worth opening even with no forecast attached.
  */
+import { ResultCoverage } from "../components/ResultCoverage";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type {
@@ -181,6 +182,7 @@ function Detail({ id, detail }: { id: string; detail: MatchDetailResponse }) {
           away={match.away_team}
           competition={match.competition}
           kickoffUtc={match.kickoff_utc}
+          kickoffPrecision={match.kickoff_precision}
           location={location}
           className="programme-teaser"
           eyebrow="Matchday programme"
@@ -220,6 +222,7 @@ function Detail({ id, detail }: { id: string; detail: MatchDetailResponse }) {
       <CorrectionAnnotations matchId={id} />
 
       <ProgrammeContents />
+      <ResultCoverage data={detail.premier_league_results} />
 
       <MatchStudyDesk
         analysis={analysis}
@@ -237,6 +240,8 @@ function Detail({ id, detail }: { id: string; detail: MatchDetailResponse }) {
 
       <OutsideSignals
         matchId={id}
+        marketKickoff={match.competition === "English Premier League" && !match.is_complete &&
+          match.kickoff_precision === "exact" ? match.kickoff_utc : undefined}
         home={match.home_team}
         away={match.away_team}
         complete={match.is_complete}

@@ -63,7 +63,7 @@ software dependencies.
 - Contributors: Gerald Bauer, openfootball contributors
 - License: CC0-1.0 (https://github.com/openfootball/england/blob/master/LICENSE.md)
 - Attribution: The english premier league fixtures from openfootball/england (Gerald Bauer and contributors), CC0-1.0.
-- Notes: Bundled and runtime-refreshable as a co-source of openfootball-football-json. Supplies fixture identity, result once published, and the local kickoff clock; unplayed rows are never training-eligible, and the clock has no timezone so kickoff_precision stays 'day'. Each runtime update is commit-pinned, hash-receipted, schedule-certified, diff-checked, and activated atomically with last-known-good fallback.
+- Notes: Bundled and runtime-refreshable as a co-source of openfootball-football-json. Supplies fixture identity, result once published, and the local kickoff clock; unplayed rows are never training-eligible, and published local clocks convert via Europe/London. Untimed fixtures retain day precision. Each runtime update is commit-pinned, hash-receipted, schedule-certified, diff-checked, and activated atomically with last-known-good fallback.
 
 ### openfootball/espana — **bundled**
 
@@ -147,7 +147,7 @@ software dependencies.
 - Contributors: Marcel Siegel, OpenLigaDB community
 - License: ODbL-1.0 (https://www.openligadb.de/lizenz)
 - Attribution: Datenquelle: OpenLigaDB (www.openligadb.de) — Open Database License (ODbL) v1.0.
-- Notes: Optional isolated, per-user ODbL overlay. No response bytes ship with Golavo. The v1 adapter is display-only and allowlists the current-season bl1, bl2, bl3, dfb, and live-verified ffb1 identities; the retired fbl1 shortcut is rejected. It cannot train models, seal or settle forecasts, enter exports, or join the CC0/CC-BY core. A redistributed adapted database must itself honor ODbL and carry attribution/license information. Single-operator hobby service — feature must tolerate its permanent absence.
+- Notes: Optional isolated, per-user ODbL overlay. No response bytes ship with Golavo. The v1 adapter is display-only and allowlists the current-season bl1, bl2, bl3, dfb and ffb1 identities. The optional pl selection is limited to 2026–27 Premier League ID 5996. The retired fbl1 shortcut is rejected. It cannot train models, seal or settle forecasts, enter exports, or join the CC0/CC-BY core. A redistributed adapted database must itself honor ODbL and carry attribution/license information. Single-operator hobby service — feature must tolerate its permanent absence.
 
 ## Optional isolated packs — CC BY-SA (share-alike)
 

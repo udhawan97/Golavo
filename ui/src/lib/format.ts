@@ -79,6 +79,13 @@ export function utc(iso: string): string {
 }
 
 /** ISO instant -> "9 Jul 2026" (date only, UTC). */
+export function fixtureTime(iso: string, precision?: "exact" | "day"): string {
+  if (precision !== "exact") return utcDate(iso);
+  return new Date(iso).toLocaleString("en-GB", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short",
+  });
+}
+
 export function utcDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;

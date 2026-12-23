@@ -4,13 +4,15 @@ import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   claimFollowNotifications,
+  fetchDataRefreshStatus,
+  updateFollowNotification,
   fetchFollowSettings,
   fetchFollows,
   followMatch,
   markFollowEventsRead,
   reconcileFollows,
 } from "./api";
-import { localNotificationPermission } from "./notifications";
+import { localNotificationPermission, submitFollowNotification } from "./notifications";
 import type { FollowedMatch } from "./contract";
 import {
   fetchAllActiveFollows,
@@ -20,6 +22,7 @@ import {
 
 vi.mock("./api", () => ({
   fetchFollows: vi.fn(),
+  fetchDataRefreshStatus: vi.fn(),
   claimFollowNotifications: vi.fn(),
   fetchFollowSettings: vi.fn(),
   followMatch: vi.fn(),
@@ -175,3 +178,75 @@ describe("fetchAllActiveFollows", () => {
     container.remove();
   });
 });
+
+
+it.each(["granted", "bundle", "previous", "unavailable", "denied", "revoked", "stale", "unfollowed", "visible"])(
+  "checks app-open reminder eligibility before notification (%s)", async (mode) => {
+    vi.useFakeTimers();
+    const root = createRoot(document.createElement("div"));
+    const controller = createRef<FollowController>();
+    const kickoff = new Date(Date.now() + 30 * 60_000).toISOString();
+    const follow = {
+      follow_id: "f1", subscription_state: "active", resolution_state: "resolved", data_state: "current",
+      current: { competition: "English Premier League", kickoff_utc: kickoff, kickoff_precision: "exact" },
+    };
+    const active = { items: [follow], total: 1 };
+    vi.mocked(fetchFollows).mockResolvedValue(active as never);
+    vi.mocked(localNotificationPermission).mockResolvedValue("granted");
+    vi.mocked(fetchFollowSettings).mockResolvedValue({
+      schema_version: "0.1.0", notifications_opt_in: true, notifications_supported: true,
+    });
+    vi.spyOn(document, "hasFocus").mockReturnValue(mode === "visible");
+    vi.mocked(fetchDataRefreshStatus).mockResolvedValue({
+      using_bundled_fallback: mode === "bundle",
+      active_generation: mode === "bundle" ? null :
+        { generation_id: "g1", using_previous_generation: mode === "previous" },
+      sources: [{
+        source_id: "openfootball-england", health: "current", active_ref: "a",
+        observed_ref: mode === "stale" ? "b" : "a",
+      }],
+    } as never);
+    try {
+      await act(async () => root.render(
+        createElement(ControllerHarness, { backendReady: true, ref: controller }),
+      ));
+      expect(controller.current?.kickoffReminders).toBe(false);
+      await act(async () => vi.advanceTimersByTimeAsync(30_000));
+      expect(reconcileFollows).toHaveBeenCalledExactlyOnceWith(false);
+      act(() => controller.current?.setKickoffReminders(true));
+      vi.mocked(reconcileFollows).mockResolvedValueOnce({ reminders: [{
+        event_id: "r1", event_type: "kickoff_reminder", effective_at_utc: kickoff,
+        follow_id: "f1", generation_id: mode === "bundle" ? null : "g1", source: { source_ref: "a" },
+      }] } as never);
+      if (mode === "unavailable") {
+        vi.mocked(claimFollowNotifications).mockClear();
+        vi.mocked(fetchDataRefreshStatus).mockRejectedValueOnce(new Error("status unavailable"));
+      }
+      if (mode === "denied") vi.mocked(localNotificationPermission).mockResolvedValue("denied");
+      if (mode === "unfollowed") vi.mocked(fetchFollows).mockResolvedValue({ items: [], total: 0 } as never);
+      if (mode === "revoked") vi.mocked(fetchFollowSettings).mockResolvedValue({
+        schema_version: "0.1.0", notifications_opt_in: false, notifications_supported: true,
+      });
+      await act(async () => vi.advanceTimersByTimeAsync(30_000));
+      expect(reconcileFollows).toHaveBeenLastCalledWith(true);
+      if (mode === "unavailable") {
+        expect(claimFollowNotifications).not.toHaveBeenCalled();
+        expect(submitFollowNotification).not.toHaveBeenCalled();
+      } else if (mode === "granted" || mode === "bundle") {
+        expect(submitFollowNotification).toHaveBeenCalledExactlyOnceWith(true);
+        expect(updateFollowNotification).toHaveBeenCalledWith("r1", "submitted");
+      } else {
+        expect(submitFollowNotification).not.toHaveBeenCalled();
+        expect(updateFollowNotification).toHaveBeenCalled();
+      }
+      act(() => controller.current?.setKickoffReminders(false));
+      await act(async () => vi.advanceTimersByTimeAsync(30_000));
+      expect(reconcileFollows).toHaveBeenCalledTimes(2);
+    } finally {
+      act(() => root.unmount());
+      localStorage.removeItem("golavo.plKickoffReminders");
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
+  },
+);

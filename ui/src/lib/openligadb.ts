@@ -1,6 +1,6 @@
 import { API_BASE, apiHeaders } from "./api";
 
-export type OpenLigaDBShortcut = "bl1" | "bl2" | "bl3" | "dfb" | "ffb1";
+export type OpenLigaDBShortcut = "bl1" | "bl2" | "bl3" | "dfb" | "ffb1" | "pl";
 export type OpenLigaDBRefreshPolicy = "manual" | "while_open";
 
 export interface OpenLigaDBErrorDetail {
@@ -216,8 +216,9 @@ export function deleteOpenLigaDB(): Promise<{ deleted: boolean }> {
   return request<{ deleted: boolean }>("/api/v1/overlays/openligadb", { method: "DELETE" });
 }
 
-export async function fetchOpenLigaDBMatches(limit = 12): Promise<OpenLigaDBMatchesResponse> {
+export async function fetchOpenLigaDBMatches(limit = 12, shortcut?: OpenLigaDBShortcut): Promise<OpenLigaDBMatchesResponse> {
   return request<OpenLigaDBMatchesResponse>(
-    `/api/v1/overlays/openligadb/matches?limit=${encodeURIComponent(String(limit))}`,
+    `/api/v1/overlays/openligadb/matches?limit=${encodeURIComponent(String(limit))}` +
+      (shortcut ? `&shortcut=${encodeURIComponent(shortcut)}` : ""),
   );
 }

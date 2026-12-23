@@ -13,7 +13,7 @@ import json
 import sqlite3
 import uuid
 from collections.abc import Callable, Iterable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +31,7 @@ EVENT_TYPES = {
     "match_repointed",
     "identity_unresolved",
     "kickoff_changed",
+    "kickoff_reminder",
     "venue_changed",
     "score_published",
     "settlement_available",
@@ -310,6 +311,9 @@ def _insert_event(
         if event_type in NOTIFIABLE_EVENTS and opted is not None and bool(opted[0])
         else "not_eligible"
     )
+    # Only the reconcile response can deliver this time-sensitive alert.
+    if event_type == "kickoff_reminder" and notification == "pending":
+        notification = "claimed"
     cursor = connection.execute(
         """
         INSERT OR IGNORE INTO follow_events(
@@ -800,6 +804,7 @@ def claim_notifications(
                 return {"schema_version": SCHEMA_VERSION, "batch_id": None, "events": []}
             rows = connection.execute(
                 """SELECT * FROM follow_events WHERE notification_status='pending'
+                AND event_type != 'kickoff_reminder'
                 ORDER BY detected_at_utc, event_id LIMIT ?""",
                 (limit,),
             ).fetchall()
@@ -892,6 +897,42 @@ def _upstream_lookup(
     return matches._row_to_dict(selected.iloc[0], by_match_id, by_fixture)
 
 
+def _reminder_due(
+    match: dict[str, Any], source_status: dict[str, dict[str, Any]], timestamp: str
+) -> bool:
+    source, ref, checked = _source_details(match, "kickoff", source_status)
+    status = source_status.get(source, {})
+    now = datetime.fromisoformat(timestamp)
+    season = refresh_sources.current_european_season(now)
+    if (
+        match["competition"] != "English Premier League"
+        or match["kickoff_precision"] != "exact"
+        or match["is_complete"] is not False
+        or match["home_score"] is not None
+        or match["away_score"] is not None
+        or source != refresh_sources.ENGLAND
+        or status.get("health") != "current"
+        or status.get("error") is not None
+        or status.get("capability") not in ("available", "complete", "partial")
+        or status.get("season") != season
+        or status.get("current_paths")
+        != list(refresh_sources.expected_current_paths(source, season))
+        or not ref
+        or ref != status.get("active_ref")
+        or ref != status.get("observed_ref")
+    ):
+        return False
+    try:
+        age = now - datetime.fromisoformat(checked or "")
+        lead = datetime.fromisoformat(match["kickoff_utc"]) - now
+    except (ValueError, TypeError):
+        return False
+    return (
+        0 <= age.total_seconds() <= refresh_sources.source_interval_seconds(source)
+        and timedelta(minutes=28) <= lead <= timedelta(minutes=30)
+    )
+
+
 @runtime.user_state_guard
 def reconcile(
     *,
@@ -901,6 +942,7 @@ def reconcile(
     generation_id: str | None,
     source_status: dict[str, dict[str, Any]],
     now: datetime | None = None,
+    kickoff_reminders: bool = False,
     generation_commit: Callable[[Callable[[], None]], bool] | None = None,
 ) -> dict[str, Any]:
     """Compare active follows with one already-activated immutable index."""
@@ -909,6 +951,7 @@ def reconcile(
     if connection is None:
         return {"schema_version": SCHEMA_VERSION, "reconciled": 0, "event_ids": []}
     event_ids: list[str] = []
+    reminders: list[dict[str, Any]] = []
     try:
         with connection:
             from golavo_server import matches
@@ -1022,7 +1065,8 @@ def reconcile(
                     if event_id:
                         event_ids.append(event_id)
 
-                identity_health = source_status.get(current["source_id"], {}).get("health")
+                identity_source, _, _ = _source_details(current, "identity", source_status)
+                identity_health = source_status.get(identity_source, {}).get("health")
                 if identity_health == "conflict":
                     data_state = "source_conflict"
                     health_event = "source_conflict"
@@ -1111,6 +1155,38 @@ def reconcile(
                         row["follow_id"],
                     ),
                 )
+                # The UPDATE holds the writer lock. Deduplicate across source
+                # revisions and restarts, while allowing a genuinely moved kickoff.
+                if (
+                    kickoff_reminders
+                    and data_state == "current"
+                    and _reminder_due(current, source_status, timestamp)
+                    and not connection.execute(
+                        """SELECT 1 FROM follow_events WHERE follow_id=?
+                        AND event_type='kickoff_reminder' AND effective_at_utc=?""",
+                        (row["follow_id"], current["kickoff_utc"]),
+                    ).fetchone()
+                ):
+                    source, ref, checked = _source_details(current, "kickoff", source_status)
+                    event_id = _insert_event(
+                        connection,
+                        follow_id=row["follow_id"],
+                        event_type="kickoff_reminder",
+                        source_id=source,
+                        source_ref=ref,
+                        source_checked_at_utc=checked,
+                        generation_id=generation_id,
+                        effective_at_utc=current["kickoff_utc"],
+                        after={"kickoff_utc": current["kickoff_utc"]},
+                        detected_at_utc=timestamp,
+                    )
+                    if event_id:
+                        event_ids.append(event_id)
+                        event = connection.execute(
+                            "SELECT * FROM follow_events WHERE event_id=?", (event_id,)
+                        ).fetchone()
+                        if event["notification_status"] == "claimed":
+                            reminders.append(_event_view(event))
             if generation_commit is not None and not generation_commit(connection.commit):
                 raise FollowError(
                     "index_generation_changed",
@@ -1120,6 +1196,7 @@ def reconcile(
         return {
             "schema_version": SCHEMA_VERSION,
             "reconciled": len(rows),
+            **({"reminders": reminders} if kickoff_reminders else {}),
             "event_ids": event_ids,
         }
     finally:
@@ -1133,10 +1210,15 @@ def source_ids(*, ledger: Path) -> list[str]:
         return []
     try:
         rows = connection.execute(
-            """SELECT DISTINCT identity_source_id FROM followed_matches
-            WHERE subscription_state='active' ORDER BY identity_source_id"""
+            """SELECT current_snapshot_json FROM followed_matches
+            WHERE subscription_state='active'"""
         ).fetchall()
-        return [row[0] for row in rows if row[0] in refresh_sources.APPROVED_SOURCE_IDS]
+        sources = {
+            _source_details(_json(row[0]), field, None)[0]
+            for row in rows
+            for field in ("identity", "kickoff")
+        }
+        return sorted(sources.intersection(refresh_sources.APPROVED_SOURCE_IDS))
     finally:
         connection.close()
 
@@ -1161,13 +1243,15 @@ def record_source_revisions(
                 """SELECT * FROM followed_matches WHERE subscription_state='active'"""
             ).fetchall()
             for row in rows:
-                source_id = row["identity_source_id"]
+                source_id, _, _ = _source_details(
+                    _json(row["current_snapshot_json"]), "identity", source_status
+                )
                 if source_id not in selected:
                     continue
                 status = source_status.get(source_id, {})
                 observed = status.get("observed_ref")
                 active = status.get("active_ref")
-                if not observed or observed == active:
+                if not observed or observed in (active, status.get("quarantined_ref")):
                     continue
                 event_id = _insert_event(
                     connection,
@@ -1218,7 +1302,9 @@ def record_conflicts(
                 ).fetchone()
                 if row is None:
                     continue
-                source_id = row["identity_source_id"]
+                source_id, _, _ = _source_details(
+                    _json(row["current_snapshot_json"]), "identity", source_status
+                )
                 status = source_status.get(source_id, {})
                 event_id = _insert_event(
                     connection,

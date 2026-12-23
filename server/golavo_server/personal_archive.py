@@ -223,6 +223,13 @@ def _validate_event_evidence(
         return
     if conflict is not None:
         raise ValueError(message)
+    if event_type == "kickoff_reminder":
+        kickoff = _require_shape(after, {"kickoff_utc"}, message)["kickoff_utc"]
+        if before is not None or not isinstance(kickoff, str):
+            raise ValueError(message)
+        if datetime.fromisoformat(kickoff).tzinfo is None:
+            raise ValueError(message)
+        return
     if event_type == "match_repointed":
         previous = _require_shape(before, {"match_id"}, message)
         current = _require_shape(after, {"match_id"}, message)
@@ -349,6 +356,7 @@ def _validate_follow_database(data: bytes) -> None:
             invalid_events = connection.execute(
                 f"""SELECT COUNT(*) FROM follow_events
                 WHERE event_type NOT IN ({_outside(follows.EVENT_TYPES)})
+                   OR (event_type='kickoff_reminder' AND notification_status='pending')
                    OR notification_status NOT IN ({_outside(follows.NOTIFICATION_STATUSES)})""",
                 (*follows.EVENT_TYPES, *follows.NOTIFICATION_STATUSES),
             ).fetchone()[0]

@@ -102,6 +102,40 @@
   <sub><strong>Games first.</strong> A fresh install opens on football: search, leagues, recent results, and any honestly available upcoming fixtures.</sub>
 </p>
 
+### Premier League matchday in source builds
+
+On **Leagues → Premier League**, open the next match for a speculative preview.
+Elo and Dixon–Coles estimate outcomes separately using recorded history before kickoff.
+Read the results cutoff beside the preview. The bundled December snapshot has
+60 scores through October 12 and exact times for all 380 fixtures. On December 23,
+100 past kickoffs still lacked scores. Season simulations wait for those results.
+If you already use a downloaded data generation, a rejected refresh keeps
+your last verified copy. Its scores and kickoff times may be older than the
+bundled ones. Check the source status before relying on a reminder.
+
+- **See more scores.** In Settings, accept the OpenLigaDB disclosure, enable the
+  community overlay, select Premier League and choose **Refresh overlay**. Browse
+  the saved rounds on the league page. This optional, keyless source has its own
+  date and attribution. It cannot change the table, predictions or settlement.
+- **Get a reminder.** Follow an upcoming game. Enable **Premier League kickoff
+  reminders**, use **Check approved sources** within 24 hours of kickoff and keep
+  Golavo open around 30 minutes before the match. A fresh, matching schedule is
+  required. Check the inbox or separately allow desktop alerts in Settings.
+- **Compare a market.** In the desktop match view, find **Outside signals**.
+  Polymarket is a manual, keyless check for personal use where available.
+  Kalshi prices come only through The Odds API. This optional check requires
+  your own free-tier key in the desktop launch environment as
+  `GOLAVO_ODDS_API_FREE_KEY`. Leave it unset to avoid quota use. Never put it
+  in a frontend variable or repository. The app cannot verify your plan.
+  Each click requests one EPL odds snapshot. Free coverage can vary.
+  Missing, ambiguous, stale or incomplete quotes stay unavailable.
+
+Market checks disclose your IP. Polymarket receives an EPL team lookup and a
+fixture identifier. The Odds API receives the EPL market request and the free
+key in an HTTPS header. Golavo holds a comparison in memory until cleared,
+expired, replaced or closed. The displayed Yes prices and decimal odds use
+different units. Neither is an input to Golavo, a guarantee or a recommendation.
+
 ## Play the season
 
 Make the score call you believe before kickoff, then let the final result settle it. Your pick
@@ -197,7 +231,7 @@ The model gets one chance to speak before kickoff. VAR is not available for JSON
 | 👁️ | **Follow a match** — from Games or Match Cockpit | Deduplicated kickoff, venue, score, and settlement-availability changes with optional local notifications while the app is open |
 | 🗓️ | **Export followed matches** — from Settings | A static RFC 5545 calendar with stable event identities and only exact UTC kickoffs; unknown times are omitted rather than guessed |
 | 🏠 | **Build My Teams** — choose a club from a verified domestic outlook, then open its dossier | A local-only club room with a three-layer exact-identity reading: observed record, separate model voices, and competition-scoped ratings/strength/workload/run-in evidence |
-| 🧩 | **Enable OpenLigaDB** *(optional)* — accept the ODbL disclosure and choose Bundesliga 1/2/3, DFB-Pokal, or Frauen-Bundesliga | A removable, separately attributed display overlay whose bytes never enter the CC0 pack, model training, forecasts, calibration, or exports |
+| 🧩 | **Enable OpenLigaDB** *(optional)* — accept the ODbL disclosure and choose Bundesliga 1/2/3, DFB-Pokal, Frauen-Bundesliga or Premier League 2026–27 | A removable, separately attributed display overlay whose bytes never enter the CC0 pack, model training, forecasts, calibration, or exports |
 | 📡 | **Enable Sportmonks outside signals** *(optional BYOK)* — accept the provider disclosure, save your token, then fetch on one match | Attributed external probabilities, top-five lineups/player match statistics, and pre-match prices, held in memory only and structurally excluded from every Golavo forecast/score path |
 | 🔁 | **Open Transfer Desk** *(optional BYOK)* — separately enable transfers, choose one exact top-five club, then fetch | A bounded one-year arrival/departure ledger with provider IDs, completion state, reported amount preserved verbatim, visible truncation, and no invented currency or payment breakdown |
 | ✍️ | **Propose a correction** — attach a source URL and captured evidence, then review locally | An append-only untrusted candidate with conflicts and license class kept explicit; acceptance changes display context only, never authoritative data or a sealed forecast |

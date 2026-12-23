@@ -271,9 +271,7 @@ def test_api_fetcher_classifies_missing_revision_resources(monkeypatch) -> None:
 
     monkeypatch.setattr(openligadb_source, "urlopen", missing)
     with pytest.raises(openligadb_source.OpenLigaDBError) as failure:
-        openligadb_source.ApiFetcher().get_path(
-            "/getlastchangedate/ffb1/2026/27", season="2026"
-        )
+        openligadb_source.ApiFetcher().get_path("/getlastchangedate/ffb1/2026/27", season="2026")
     assert failure.value.code == "not_found"
     assert failure.value.retryable is False
 
@@ -528,9 +526,12 @@ def test_live_shaped_frauen_bundesliga_round_trips_without_inventing_timezone(
     assert database is not None
     connection = openligadb_state.open_readonly_database(database)
     try:
-        assert connection.execute(
-            "SELECT time_zone_id FROM matches WHERE source_match_id = 85162"
-        ).fetchone()[0] is None
+        assert (
+            connection.execute(
+                "SELECT time_zone_id FROM matches WHERE source_match_id = 85162"
+            ).fetchone()[0]
+            is None
+        )
         revision = connection.execute(
             "SELECT last_change_source_value, raw_sha256, raw_endpoint "
             "FROM groups WHERE shortcut = 'ffb1' AND group_order_id = 27"
@@ -858,3 +859,35 @@ def test_runtime_path_is_a_sibling_not_the_ledger_or_cc0_refresh(monkeypatch, tm
     assert runtime.openligadb_dir() == ledger.parent / "overlays" / "openligadb"
     assert runtime.openligadb_dir() != runtime.refresh_dir()
     assert runtime.openligadb_dir() != runtime.data_dir()
+
+
+def test_premier_league_identity_and_explicit_selection():
+    source = openligadb_source
+    assert "pl" not in source.DEFAULT_SHORTCUTS
+    league = dict(
+        leagueShortcut="pl",
+        leagueName="Premier League 2026/2027",
+        leagueId=5996,
+        leagueSeason="2026",
+        sport={"sportId": 1},
+    )
+    payload = json.dumps([league]).encode()
+    assert source._league_rows(payload, "2026") == {}
+    assert source._league_rows(payload, "2026", selected=("pl",)) == {"pl": league}
+    for rows in (
+        [league, league],
+        [{**league, "leagueId": 123}],
+        [{**league, "leagueName": "Premier League"}],
+    ):
+        with pytest.raises(source.OpenLigaDBConflict):
+            source._league_rows(json.dumps(rows).encode(), "2026", selected=("pl",))
+
+    other = dict(
+        leagueShortcut="bl1",
+        leagueName="1. Fußball-Bundesliga 2027/2028",
+        leagueId=5555,
+        leagueSeason="2027",
+        sport={"sportId": 1},
+    )
+    later = json.dumps([{**league, "leagueSeason": "2027"}, other]).encode()
+    assert source._league_rows(later, "2027", selected=("pl", "bl1")) == {"bl1": other}

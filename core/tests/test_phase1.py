@@ -34,10 +34,8 @@ def test_openfootball_loader_schema_and_counts() -> None:
     # 16 football.json seasons + the 2026-27 Football.TXT fixture list, which
     # football.json does not publish (see ingest.domestictxt).
     assert len(frame) == 16 * 380 + 380
-    # Unchanged by the fixture list: all 16 football.json seasons are complete,
-    # 2025-26 included once its bare-list goalless draws are read as results.
-    # A schedule must add no result at all.
-    assert int(frame["is_complete"].sum()) == 16 * 380
+    assert int(frame.loc[frame["date"] < "2026-07-01", "is_complete"].sum()) == 16 * 380
+    assert int(frame.loc[frame["date"] >= "2026-07-01", "is_complete"].sum()) == 60
     assert not any(str(team).endswith(" FC") for team in frame["home_team"].unique())
     assert frame["match_id"].is_unique
     assert bool(frame["neutral"].any()) is False

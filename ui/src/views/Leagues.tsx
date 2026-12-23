@@ -20,6 +20,7 @@ import { BlockSkeleton, EmptyState, ErrorState } from "../components/states";
 import { ChevronRight } from "../components/icons";
 import { Rail } from "./Matchday";
 import { TournamentOutlook } from "../components/TournamentOutlook";
+import { PremierCommunityResults } from "../components/PremierCommunityResults";
 import { SeasonOutlook } from "../components/SeasonOutlook";
 import { ScorersPanel } from "../components/ScorersPanel";
 import { ResearchTeamAnalytics } from "../components/ResearchTeamAnalytics";
@@ -127,7 +128,7 @@ export function LeagueView({ slug }: { slug: string }) {
       <header className={`league-hero${isLiveDomestic ? " league-hero--live" : ""}`}>
         <div className="stack" style={{ ["--gap" as string]: ".35rem" }}>
           <span className="upper">
-            {isLiveDomestic ? "2026–27 live season desk" : league.archived ? "Completed tournament archive" : "Competition desk"}
+            {isLiveDomestic ? "2026–27 season desk" : league.archived ? "Completed tournament archive" : "Competition desk"}
           </span>
           <h1>{league.name}</h1>
           <p className="measure dim" style={{ margin: 0 }}>{league.note}</p>
@@ -148,6 +149,7 @@ export function LeagueView({ slug }: { slug: string }) {
           </aside>
         )}
       </header>
+      {league.slug === "premier-league" && <PremierCommunityResults />}
       {league.slug === "world-cup-2026" && <TournamentOutlook />}
       {league.competitionId && isLiveDomestic && (
         <div id="current-form">

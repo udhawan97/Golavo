@@ -1833,14 +1833,17 @@ export async function unfollowMatch(followId: string): Promise<FollowedMatch> {
   return (await res.json()) as FollowedMatch;
 }
 
-export async function reconcileFollows(): Promise<{ event_ids: string[]; reconciled: number }> {
+export async function reconcileFollows(kickoffReminders = false): Promise<{
+  event_ids: string[]; reconciled: number; reminders?: FollowEvent[];
+}> {
   if (!API_BASE) return { event_ids: [], reconciled: 0 };
-  const res = await fetch(`${API_BASE}/api/v1/follows/reconcile`, {
+  const query = kickoffReminders ? "?kickoff_reminders=true" : "";
+  const res = await fetch(`${API_BASE}/api/v1/follows/reconcile${query}`, {
     method: "POST",
     headers: apiHeaders(),
   });
   if (!res.ok) throw new ApiError("Could not reconcile followed matches", res.status);
-  return (await res.json()) as { event_ids: string[]; reconciled: number };
+  return res.json();
 }
 
 export async function fetchFollowSettings(): Promise<FollowSettings> {

@@ -94,6 +94,8 @@ async def _require_launch_token(request: Request, call_next: Any) -> Any:
         or path.endswith("/outside-signals")
         or re.fullmatch(r"/api/v1/matches/[^/]+/transfers/[^/]+", path) is not None
     )
+    if "/market-comparison/" in path and token is None:
+        return JSONResponse({"detail": "private desktop launch required"}, status_code=403)
     if correction_path and token is None:
         return JSONResponse(
             {"detail": "correction routes require the private desktop launch token"},
@@ -1364,7 +1366,7 @@ async def put_follow_settings(request: Request) -> dict[str, Any]:
 
 
 @app.post("/api/v1/follows/reconcile")
-async def reconcile_followed_matches() -> dict[str, Any]:
+async def reconcile_followed_matches(kickoff_reminders: bool = False) -> dict[str, Any]:
     """Reconcile against already-active local bytes; this route never reaches the network."""
 
     async def reconcile(stable: matches.StableGeneration) -> dict[str, Any]:
@@ -1376,6 +1378,10 @@ async def reconcile_followed_matches() -> dict[str, Any]:
             index_fingerprint=stable.snapshot.fingerprint,
             generation_id=stable.generation_id,
             source_status=stable.sources,
+            kickoff_reminders=kickoff_reminders and (
+                (stable.status.get("active_generation") or {}).get("using_previous_generation")
+                is False or stable.status.get("using_bundled_fallback") is True
+            ),
             generation_commit=stable.commit,
         )
 
@@ -2517,6 +2523,27 @@ async def delete_sportmonks_credential() -> dict[str, Any]:
             status_code=409,
             detail={"reason_code": "sportmonks_credential_unavailable", "message": str(exc)},
         ) from exc
+
+
+@app.post("/api/v1/matches/{match_id}/market-comparison/{provider}")
+async def market_comparison(match_id: str, provider: str) -> JSONResponse:
+    from golavo_server import market_comparison as market
+
+    async def compare(stable: matches.StableGeneration) -> JSONResponse:
+        detail = await run_in_threadpool(
+            matches.get_match, match_id, forecasts_dir=ARTIFACT_DIR, snapshot=stable.snapshot
+        )
+        if detail is None or provider not in ("polymarket", "kalshi"):
+            raise HTTPException(status_code=404, detail="match or provider unavailable")
+        stable.require_stable()
+        quote = await run_in_threadpool(market.compare, detail["match"], provider)
+        stable.require_stable()
+        return JSONResponse({"quote": quote}, headers={"Cache-Control": "no-store"})
+
+    # A retry could spend another free-tier credit.
+    return await matches.run_on_stable_generation(
+        compare, detail="match data changed", attempts=1
+    )
 
 
 @app.get("/api/v1/matches/{match_id}/outside-signals")

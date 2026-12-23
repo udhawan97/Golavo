@@ -385,6 +385,17 @@ export function Settings({
               running. Closing Golavo stops checks. No helper, Login Item, or LaunchAgent is
               installed. Following never changes a sealed forecast or enables network refresh.
             </p>
+            <label className="settings__row">
+              <span>Premier League kickoff reminders</span>
+              <input type="checkbox" checked={follows.kickoffReminders}
+                onChange={(event) => follows.setKickoffReminders(event.currentTarget.checked)} />
+            </label>
+            <p className="settings__hint">
+              Follow a match. Within 24 hours of kickoff, choose <strong>Check approved sources</strong>
+              {" "}and confirm Premier League current season shows <strong>current</strong>.
+              Keep Golavo open about 30 minutes before kickoff for an inbox reminder.
+              Only verified, exact times qualify. Enable local notifications below for desktop alerts.
+            </p>
             <div className="settings__row">
               <span className="inline-icon"><BellIcon /> Local notifications</span>
               {follows.settings.notifications_opt_in ? (
@@ -407,7 +418,7 @@ export function Settings({
               )}
             </div>
             <p className="settings__hint">
-              Notifications are sent only for changes Golavo detects while it is open. They do not
+              Alerts cover changes and enabled reminders while Golavo is open. They do not
               monitor matches after you quit. Notification text is generic and never exposes teams,
               scores, picks, or probabilities on the lock screen.
               {!follows.settings.notifications_supported && " Notifications are available in the installed desktop app."}

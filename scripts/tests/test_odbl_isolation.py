@@ -30,6 +30,7 @@ def _write_isolated_adapters(root: Path, sportmonks_source: str = "# isolated ad
     provider = root / gate.SPORTMONKS_MODULE
     provider.parent.mkdir(parents=True, exist_ok=True)
     provider.write_text(sportmonks_source, encoding="utf-8")
+    (root / gate.MARKET_MODULE).write_text("# isolated adapter", encoding="utf-8")
 
 
 def test_committed_odbl_policy_imports_and_packaging_are_isolated() -> None:
@@ -153,3 +154,17 @@ def test_release_tree_rejects_sportmonks_artifact(tmp_path: Path) -> None:
     artifact.write_text('{"source_id":"sportmonks-v3"}', encoding="utf-8")
     with pytest.raises(ValueError, match="contains restricted provider data"):
         gate.validate_package_tree(tmp_path)
+
+
+def test_market_signals_stay_out_of_training_and_artifacts(tmp_path: Path) -> None:
+    _write_isolated_adapters(tmp_path)
+    sink = tmp_path / "server/golavo_server/picks.py"
+    sink.write_text("from golavo_server import market_comparison", encoding="utf-8")
+    with pytest.raises(ValueError, match="market comparison adapter"):
+        gate.validate_import_boundaries(tmp_path)
+    artifact = tmp_path / "data/artifacts/forecast.json"
+    artifact.parent.mkdir(parents=True)
+    for source in gate.MARKET_IDS:
+        artifact.write_text(json.dumps({"source_id": source}), encoding="utf-8")
+        with pytest.raises(ValueError, match="restricted market"):
+            gate.validate_forbidden_sinks(tmp_path)

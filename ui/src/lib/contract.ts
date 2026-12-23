@@ -1229,7 +1229,14 @@ export interface PicksSummary {
   goal_diff_mae: number;
 }
 
+export interface PremierLeagueResults {
+  results: number;
+  latest_result_utc: string | null;
+  missing: number;
+}
+
 export interface MatchDetailResponse {
+  premier_league_results?: PremierLeagueResults | null;
   schema_version: SchemaVersion;
   match: MatchRow;
   linked_by: "match_id" | "fixture" | null;
@@ -1255,6 +1262,7 @@ export type FollowEventType =
   | "match_repointed"
   | "identity_unresolved"
   | "kickoff_changed"
+  | "kickoff_reminder"
   | "venue_changed"
   | "score_published"
   | "settlement_available"
@@ -1922,6 +1930,7 @@ export interface CompetitionCount {
  *  week/month are anchored to the freshest result in the snapshot (see the server
  *  `matches_window`); `latest_result_utc` lets the UI show an honest staleness note. */
 export interface MatchesWindowResponse {
+  premier_league_results?: PremierLeagueResults | null;
   schema_version: SchemaVersion;
   window: MatchWindow;
   window_start_utc: string | null;

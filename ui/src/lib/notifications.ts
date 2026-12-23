@@ -31,9 +31,11 @@ export async function requestLocalNotificationPermission(): Promise<LocalNotific
   }
 }
 
-export function submitFollowNotification(): void {
+export function submitFollowNotification(reminder = false): void {
   sendNotification({
     title: "Golavo match update",
-    body: "Open Golavo to review a source-backed change.",
+    body: reminder
+      ? "A followed match starts in about 30 minutes. Open Golavo for details."
+      : "Open Golavo to review a source-backed change.",
   });
 }
