@@ -137,11 +137,8 @@ export default function App() {
     };
   }, [route.entryKey, route.restoreScrollY]);
 
-  // Hold the app behind a splash until the (slow-to-extract) engine is up, so a
-  // long first launch never looks like a broken window. Stage 1 = the sidecar
-  // self-extracting (no /health); stage 2 = /health up but the match index still
-  // loading. Stage 2 is escapable (skip button + cap) so the user is never held
-  // hostage — the home continues the same messaging in a smaller card.
+  // Wait for /health before showing the app. Once the engine responds, the
+  // user can skip the index wait and follow its progress on the home screen.
   const showStartupFailure = failed && !backendReady;
   if (!backendReady || holdForIndex) {
     return (

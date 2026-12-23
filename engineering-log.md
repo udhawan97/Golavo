@@ -1,5 +1,18 @@
 # Engineering maintenance log
 
+## 2026-12-23 — macOS startup on PR #172
+
+**IN_PROGRESS** · CAPO `Ur5v45` resumes `feat/premier-league-gameweeks` at
+`c70c9a7cec35572cd26aff91231ff77b12035e58` against main
+`62a0a0d3379cdeb888a9afbaebfa70afaac5130c`. Two four-role plan rounds
+covered P2/P4 startup, the frozen runtime, signature isolation and the startup
+screen. The previous one-file build exceeded the unchanged 30 s smoke budget
+under load. Measure launch to health, index and first analysis separately.
+Keep existing data, updater signatures and the Windows one-file layout intact.
+The [delivery PR](https://github.com/udhawan97/Golavo/pull/172) records final
+evidence, remaining gates and claim release. Revert this slice through review
+if runtime integrity, startup or installer collection regresses.
+
 ## 2026-12-23 — Premier League results and match reminders
 
 **IN_PROGRESS** · CAPO `gPZlDs` on `feat/premier-league-gameweeks` from

@@ -32,6 +32,10 @@
     "shortDescription": "Forecast Audit Workbench",
     "longDescription": "Golavo bundles a local FastAPI sidecar and a read-only workbench over deterministic football forecasts sealed before kickoff and scored after full time.",
     "macOS": {
+      "files": {
+        "Frameworks": "../../packaging/build/frozen/golavo-sidecar.app/Contents/Frameworks",
+        "Resources": "../../packaging/build/frozen/golavo-sidecar.app/Contents/Resources"
+      },
       "dmg": {
         "background": "dmg/background.png",
         "windowSize": { "width": 660, "height": 460 },

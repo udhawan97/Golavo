@@ -164,7 +164,7 @@ export function StartupSplash({
 
         <div className="splash__progress">
           <div className="splash__progress-meta">
-            <span>{stage === "extracting" ? "One-time setup" : "Match library"}</span>
+            <span>{stage === "extracting" ? "Engine startup" : "Match library"}</span>
             <span className="splash__pct">{rounded}%</span>
           </div>
           <div
@@ -199,7 +199,7 @@ export function StartupSplash({
             the reassuring sentence is announced exactly once via its keyed node. */}
         {reassure && (
           <p className="splash__reassure">
-            <span role="status">Still working — nothing is wrong; a first launch can take a couple of minutes.</span>{" "}
+            <span role="status">Still waiting for the local engine to respond.</span>{" "}
             <span className="splash__elapsed" aria-hidden="true">{elapsedSec}s</span>
           </p>
         )}
