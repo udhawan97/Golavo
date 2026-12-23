@@ -67,6 +67,10 @@ def test_gameweek_uses_the_source_round_even_after_rescheduling():
         {"home_score": 0},
         {"upstream_fixture_key": "openfootball-england:2026-27:39:aston villa-leeds united"},
         {"upstream_fixture_key": "openfootball-england:2025-26:17:aston villa-leeds united"},
+        {
+            "kickoff_utc": pd.Timestamp("2027-12-10", tz="UTC"),
+            "upstream_fixture_key": "openfootball-england:2027-28:17:aston villa-leeds united",
+        },
     ]
     rows = pd.DataFrame([match | change for change in changes])
     fixtures = _remaining_fixtures(rows, pd.Timestamp("2026-12-23", tz="UTC"))

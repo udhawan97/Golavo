@@ -157,6 +157,8 @@ def _premier_gameweek(row: Any) -> int | None:
     ):
         return None
     season = football_season(row.kickoff_utc)
+    if season != "2026-27":
+        return None
     sides = f"{normalize(row.home_team)}-{normalize(row.away_team)}"
     key = str(getattr(row, "upstream_fixture_key", ""))
     match = re.fullmatch(

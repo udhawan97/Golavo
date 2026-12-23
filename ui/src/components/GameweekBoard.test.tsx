@@ -117,11 +117,23 @@ it("does not open another round automatically or show a pending preview after ki
   expect(fetchPreview).toHaveBeenCalledTimes(1);
 });
 
+it("rearms a capped timeout when the next kickoff is more than 25 days away", async () => {
+  const distant = fixture(0, 17, 26 * 86400);
+  fetchPreview.mockResolvedValueOnce(preview(distant));
+  await render(season(distant));
+  await click("Show probabilities");
+  await act(async () => { vi.advanceTimersByTime(2_147_483_647); });
+  expect(host.textContent).toContain("1 of 1 previews");
+  await act(async () => { vi.advanceTimersByTime(26 * 86400000 - 2_147_483_647 + 1); });
+  expect(host.textContent).toContain("No upcoming fixtures");
+});
+
 it("rejects inconsistent schedules, wrong previews, rounded ties and invalid probabilities", () => {
   for (const f of [{...later,match_id:first.match_id},{...later,home_team:first.away_team},
     {...first,match_id:"m3",gameweek:19},{...later,gameweek:39},{...later,home_team:"Unknown"}]) {
     expect(futureRounds(season(first,f),now)).toBeNull();
   }
+  expect(futureRounds({...season(first),season:"2027-28"},now)).toBeNull();
   const response = preview(first);
   const a = response.analysis!;
   expect(() => checkedPreview(response,first,"b".repeat(64))).toThrow();

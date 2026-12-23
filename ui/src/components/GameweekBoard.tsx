@@ -45,7 +45,9 @@ export function GameweekBoard({ outlook }: { outlook: SeasonOutlook }) {
   useEffect(() => {
     if (!next) return;
     const wake = () => { if (Date.now() >= Date.parse(next)) setNow(Date.now()); };
-    const timer = window.setTimeout(wake, Math.min(2_147_483_647, Math.max(0, Date.parse(next) - Date.now()) + 1));
+    // Re-arm long waits even when the browser's maximum timeout expires before kickoff.
+    const delay = Math.min(2_147_483_647, Math.max(0, Date.parse(next) - Date.now()) + 1);
+    const timer = window.setTimeout(() => setNow(Date.now()), delay);
     window.addEventListener("focus", wake);
     document.addEventListener("visibilitychange", wake);
     return () => {

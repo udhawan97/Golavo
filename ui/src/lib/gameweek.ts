@@ -7,7 +7,7 @@ export function futureRounds(outlook: SeasonOutlook, now: number) {
   const rounds = new Map<number, SeasonRemainingFixture[]>();
   const certificate = outlook.fixture_certificate;
   const clubs = new Set(outlook.current_table.map(row => row.team));
-  if (outlook.competition_id !== "england-premier-league" || outlook.scenario ||
+  if (outlook.competition_id !== "england-premier-league" || outlook.season !== "2026-27" || outlook.scenario ||
       !certificate.complete_fixture_list || certificate.future_completed_results ||
       !/^[a-f0-9]{64}$/.test(outlook.provenance.index_sha256) ||
       clubs.size !== 20 || outlook.current_table.length !== clubs.size) return null;
