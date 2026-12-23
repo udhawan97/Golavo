@@ -9,6 +9,10 @@ covered P2/P4 startup, the frozen runtime, signature isolation and the startup
 screen. The previous one-file build exceeded the unchanged 30 s smoke budget
 under load. Measure launch to health, index and first analysis separately.
 Keep existing data, updater signatures and the Windows one-file layout intact.
+The P4a failure test restored the engine with the focused retry button, but
+stopping it after startup left “Live” beside “Load failed” in the league view.
+The same claim covers the source label and read guidance in `ui/src/lib/api.ts`
+and `api.test.ts`. Check both alerts, Settings and the desk after reopening.
 The [delivery PR](https://github.com/udhawan97/Golavo/pull/172) records final
 evidence, remaining gates and claim release. Revert this slice through review
 if runtime integrity, startup or installer collection regresses.
