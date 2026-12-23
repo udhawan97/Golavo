@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -508,3 +509,61 @@ def test_checked_bundle_is_eligible_but_rejected_or_overridden_data_is_not(tmp_p
     follows.reconcile(**args)
     assert events().count("kickoff_reminder") == 1
     assert not follows.reconcile(**args)["event_ids"]
+
+
+def test_pending_reminder_cannot_be_restored_or_claimed_as_general_alert(tmp_path):
+    _, _, args = _premier_follow(tmp_path)
+    follows.update_settings(True, ledger=tmp_path, notifications_supported=True)
+    assert len(follows.reconcile(**args, kickoff_reminders=True)["reminders"]) == 1
+    path = follows._database_path(tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute(
+            "UPDATE follow_events SET notification_status='pending' "
+            "WHERE event_type='kickoff_reminder'"
+        )
+    db.close()
+    with pytest.raises(ValueError, match="outside its domain"):
+        personal_archive._validate_follow_database(personal_archive._snapshot_follow_database(path))
+    assert not follows.claim_notifications(ledger=tmp_path)["events"]
+
+
+def test_check_only_notifies_only_a_new_unquarantined_england_revision(tmp_path, monkeypatch):
+    from golavo_core import resources
+    from golavo_core.ingest.snapshot import co_source_descriptors
+    from golavo_server import matches, refresh_jobs, refresh_state
+
+    monkeypatch.setenv("GOLAVO_DATA_DIR", str(tmp_path))
+    source = refresh_sources.ENGLAND
+    ref = co_source_descriptors(resources.resource("packs", "openfootball-eng-pl"))[0][
+        "upstream_ref"
+    ]
+    match = matches.get_match("m_84f50ee82cd69ce5", forecasts_dir=tmp_path)["match"]
+    follows.follow_match(match, ledger=tmp_path, now=datetime.fromisoformat("2026-12-22T10:00:00Z"))
+
+    def check(observed):
+        observation = refresh_sources.SourceObservation(
+            source,
+            observed,
+            "2026-12-11T14:57:23Z",
+            None,
+            "2026-12-23T10:00:00Z",
+            True,
+            "available",
+            "2026-27",
+            ("2026-27/1-premierleague.txt",),
+        )
+        monkeypatch.setattr(refresh_sources, "check_source", lambda *a, **kw: observation)
+        coordinator = refresh_jobs.RefreshCoordinator()
+        job, _ = coordinator.start(mode="check", trigger="manual", source_ids=[source])
+        coordinator._thread.join(timeout=20)
+        result = coordinator.get(job["job_id"])
+        assert result["state"] == "done", result.get("error")
+        return result["result"]["follow_event_ids"]
+
+    assert not check(ref)
+    state = refresh_state.load_state()
+    state["sources"][source]["quarantined_ref"] = "b" * 40
+    refresh_state.save_state(state)
+    assert not check("b" * 40)
+    assert len(check("c" * 40)) == 1
+    assert not check("c" * 40)

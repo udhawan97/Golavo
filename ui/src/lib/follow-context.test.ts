@@ -180,7 +180,7 @@ describe("fetchAllActiveFollows", () => {
 });
 
 
-it.each(["granted", "denied", "revoked", "stale", "unfollowed", "visible"])(
+it.each(["granted", "bundle", "previous", "denied", "revoked", "stale", "unfollowed", "visible"])(
   "checks app-open reminder eligibility before notification (%s)", async (mode) => {
     vi.useFakeTimers();
     const root = createRoot(document.createElement("div"));
@@ -198,7 +198,9 @@ it.each(["granted", "denied", "revoked", "stale", "unfollowed", "visible"])(
     });
     vi.spyOn(document, "hasFocus").mockReturnValue(mode === "visible");
     vi.mocked(fetchDataRefreshStatus).mockResolvedValue({
-      active_generation: { generation_id: "g1", using_previous_generation: false },
+      using_bundled_fallback: mode === "bundle",
+      active_generation: mode === "bundle" ? null :
+        { generation_id: "g1", using_previous_generation: mode === "previous" },
       sources: [{
         source_id: "openfootball-england", health: "current", active_ref: "a",
         observed_ref: mode === "stale" ? "b" : "a",
@@ -214,7 +216,7 @@ it.each(["granted", "denied", "revoked", "stale", "unfollowed", "visible"])(
       act(() => controller.current?.setKickoffReminders(true));
       vi.mocked(reconcileFollows).mockResolvedValueOnce({ reminders: [{
         event_id: "r1", event_type: "kickoff_reminder", effective_at_utc: kickoff,
-        follow_id: "f1", generation_id: "g1", source: { source_ref: "a" },
+        follow_id: "f1", generation_id: mode === "bundle" ? null : "g1", source: { source_ref: "a" },
       }] } as never);
       if (mode === "denied") vi.mocked(localNotificationPermission).mockResolvedValue("denied");
       if (mode === "unfollowed") vi.mocked(fetchFollows).mockResolvedValue({ items: [], total: 0 } as never);
@@ -223,7 +225,7 @@ it.each(["granted", "denied", "revoked", "stale", "unfollowed", "visible"])(
       });
       await act(async () => vi.advanceTimersByTimeAsync(30_000));
       expect(reconcileFollows).toHaveBeenLastCalledWith(true);
-      if (mode === "granted") {
+      if (mode === "granted" || mode === "bundle") {
         expect(submitFollowNotification).toHaveBeenCalledExactlyOnceWith(true);
         expect(updateFollowNotification).toHaveBeenCalledWith("r1", "submitted");
       } else {

@@ -110,7 +110,10 @@ def _polymarket(teams: list[str], kickoff: datetime) -> tuple[list[float], list[
             or json.loads(line["outcomes"]) != ["Yes", "No"]
         ):
             raise ValueError
-        yes, no = json.loads(line["outcomePrices"])
+        pair_prices = json.loads(line["outcomePrices"])
+        if not isinstance(pair_prices, list) or len(pair_prices) != 2:
+            raise ValueError
+        yes, no = pair_prices
         if not all(isinstance(x, str) and 0 < float(x) < 1 for x in (yes, no)):
             raise ValueError
         prices.append(float(yes))

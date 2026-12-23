@@ -424,12 +424,21 @@ class RefreshCoordinator:
             if self._cancel.is_set():
                 raise refresh_sources.RefreshCancelled()
             if mode == "check":
+                # Compare the observed head with the same verified bytes the UI sees.
+                # This projection is transient. A check never activates a revision.
+                sources = dict(state.get("sources", {}))
+                england = refresh_sources.ENGLAND
+                if england in observations:
+                    checked = sources[england]
+                    ref = observations[england].ref
+                    if checked.get("quarantined_ref") == ref:
+                        sources[england] = {**checked, "health": "conflict"}
+                    elif _verified_england_bundle(ref):
+                        sources[england] = {**checked, "active_ref": ref, "health": "current"}
                 revision_events = follows.record_source_revisions(
-                    selected,
-                    ledger=runtime.data_dir(),
-                    source_status=state.get("sources", {}),
+                    list(observations), ledger=runtime.data_dir(), source_status=sources
                 )
-                reconciliation = _reconcile_follows(state)
+                reconciliation = _reconcile_follows({**state, "sources": sources})
                 self._finish(
                     {
                         "activated": False,
@@ -871,7 +880,7 @@ def coordinator() -> RefreshCoordinator:
     return _COORDINATOR
 
 
-def _checked_england_bundle(job: dict[str, Any], ref: str) -> bool:
+def _verified_england_bundle(ref: str) -> bool:
     """An observation can confirm shipped bytes, never activate a rejected download."""
     from golavo_core import resources
     from golavo_core.ingest.snapshot import co_source_descriptors
@@ -879,10 +888,7 @@ def _checked_england_bundle(job: dict[str, Any], ref: str) -> bool:
     index = resources.match_index_path()
     meta = resources.match_index_meta_path()
     if (
-        job.get("mode") != "check"
-        or job.get("state") != "done"
-        or (job.get("result") or {}).get("observed", {}).get(refresh_sources.ENGLAND) != ref
-        or refresh_state.pointer_path().exists()
+        refresh_state.pointer_path().exists()
         or Path(matches.INDEX_PATH) != index
         or Path(matches.INDEX_META_PATH) != meta
     ):
@@ -915,6 +921,7 @@ def status() -> dict[str, Any]:
     state = refresh_state.load_state() if supported else refresh_state.default_state()
     if manifest is not None:
         _sync_state_to_generation(state, manifest, (pointer or {}).get("activated_at_utc"))
+    job = state.get("job") or {}
     source_rows: list[dict[str, Any]] = []
     for source_id in refresh_sources.APPROVED_SOURCE_IDS:
         value = state.get("sources", {}).get(source_id, {})
@@ -935,7 +942,10 @@ def status() -> dict[str, Any]:
                 and not value.get("quarantined_ref")
                 and value.get("error") is None
                 and value.get("health") in ("current", "unchanged", "stale")
-                and _checked_england_bundle(state.get("job") or {}, ref)
+                and job.get("mode") == "check"
+                and job.get("state") == "done"
+                and (job.get("result") or {}).get("observed", {}).get(source_id) == ref
+                and _verified_england_bundle(ref)
             ):
                 value.update(active_ref=ref, health="current")
         if ref and ref == value.get("quarantined_ref"):

@@ -881,3 +881,13 @@ def test_premier_league_identity_and_explicit_selection():
     ):
         with pytest.raises(source.OpenLigaDBConflict):
             source._league_rows(json.dumps(rows).encode(), "2026", selected=("pl",))
+
+    other = dict(
+        leagueShortcut="bl1",
+        leagueName="1. Fußball-Bundesliga 2027/2028",
+        leagueId=5555,
+        leagueSeason="2027",
+        sport={"sportId": 1},
+    )
+    later = json.dumps([{**league, "leagueSeason": "2027"}, other]).encode()
+    assert source._league_rows(later, "2027", selected=("pl", "bl1")) == {"bl1": other}

@@ -109,6 +109,9 @@ Elo and Dixon–Coles estimate outcomes separately using recorded history before
 Read the results cutoff beside the preview. The bundled December snapshot has
 60 scores through October 12 and exact times for all 380 fixtures. On December 23,
 100 past kickoffs still lacked scores. Season simulations wait for those results.
+If you already use a downloaded data generation, a rejected refresh keeps
+your last verified copy. Its scores and kickoff times may be older than the
+bundled ones. Check the source status before relying on a reminder.
 
 - **See more scores.** In Settings, accept the OpenLigaDB disclosure, enable the
   community overlay, select Premier League and choose **Refresh overlay**. Browse

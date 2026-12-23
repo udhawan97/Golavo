@@ -82,6 +82,8 @@ def test_only_three_open_ordered_lines(monkeypatch):
         (event["markets"][0], {"closed": True}),
         (event["markets"][0], {"outcomes": '["No","Yes"]'}),
         (event["markets"][1], {"outcomePrices": '["NaN","0.5"]'}),
+        (event["markets"][1], {"outcomePrices": '["0.5"]'}),
+        (event["markets"][1], {"outcomePrices": '{"0.1":false,"0.9":true}'}),
         (event["markets"][2], {"updatedAt": KICKOFF}),
         (event["markets"][2], {"updatedAt": (datetime.now(UTC) - timedelta(hours=1)).isoformat()}),
     ):

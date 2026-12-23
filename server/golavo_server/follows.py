@@ -804,6 +804,7 @@ def claim_notifications(
                 return {"schema_version": SCHEMA_VERSION, "batch_id": None, "events": []}
             rows = connection.execute(
                 """SELECT * FROM follow_events WHERE notification_status='pending'
+                AND event_type != 'kickoff_reminder'
                 ORDER BY detected_at_utc, event_id LIMIT ?""",
                 (limit,),
             ).fetchall()
@@ -1250,7 +1251,7 @@ def record_source_revisions(
                 status = source_status.get(source_id, {})
                 observed = status.get("observed_ref")
                 active = status.get("active_ref")
-                if not observed or observed == active:
+                if not observed or observed in (active, status.get("quarantined_ref")):
                     continue
                 event_id = _insert_event(
                     connection,

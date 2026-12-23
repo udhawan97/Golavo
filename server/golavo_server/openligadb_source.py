@@ -322,6 +322,8 @@ def _league_rows(
                 "invalid_schema", "available league row is not an object", retryable=False
             )
         shortcut = str(row.get("leagueShortcut") or "").casefold()
+        if shortcut == "pl" and season != "2026":
+            continue
         if shortcut in selected and shortcut in COMPETITION_SHORTCUTS:
             by_shortcut.setdefault(shortcut, []).append(row)
     resolved: dict[str, dict[str, Any]] = {}
@@ -553,7 +555,9 @@ def capture_snapshot(
                     "season": season,
                     "state": "absent",
                     "reason": (
-                        "OpenLigaDB does not publish this allowlisted competition "
+                        "Golavo has only verified Premier League 2026–27"
+                        if shortcut == "pl" and season != "2026"
+                        else "OpenLigaDB does not publish this allowlisted competition "
                         "for the current season"
                     ),
                 }
