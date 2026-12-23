@@ -13,6 +13,9 @@ The P4a failure test restored the engine with the focused retry button, but
 stopping it after startup left “Live” beside “Load failed” in the league view.
 The same claim covers the source label and read guidance in `ui/src/lib/api.ts`
 and `api.test.ts`. Check both alerts, Settings and the desk after reopening.
+Candidate review reproduced a missing-signature failure in the new Mac layout.
+Include the linked packs directory in `ingest/snapshot.py` and test bundled
+and external paths in `test_pack_signatures.py` before integration.
 The [delivery PR](https://github.com/udhawan97/Golavo/pull/172) records final
 evidence, remaining gates and claim release. Revert this slice through review
 if runtime integrity, startup or installer collection regresses.

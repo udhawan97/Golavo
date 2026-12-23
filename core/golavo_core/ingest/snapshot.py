@@ -73,13 +73,18 @@ def validate_pack(pack_dir: Path) -> dict[str, Any]:
     signature_path = pack_dir / "manifest.json.sig"
     from golavo_core.resources import is_frozen, resource_root
 
+    root = resource_root()
     require_signature = (
         os.environ.get("GOLAVO_REQUIRE_SIGNED_PACKS", "").strip() == "1"
         or (
             is_frozen()
-            and pack_dir.resolve().is_relative_to(resource_root().resolve())
-            and (resource_root() / "packs" / ".signatures-required").is_file()
+            and (root / "packs" / ".signatures-required").is_file()
             and os.environ.get("GOLAVO_ALLOW_UNSIGNED_PACKS", "").strip() != "1"
+            # On macOS, PyInstaller links Frameworks/packs to ../Resources/packs.
+            and (
+                pack_dir.resolve().is_relative_to(root.resolve())
+                or pack_dir.resolve().is_relative_to((root / "packs").resolve())
+            )
         )
     )
     if signature_path.is_file():

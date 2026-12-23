@@ -157,6 +157,28 @@ def test_official_frozen_marker_requires_every_pack_signature(monkeypatch, tmp_p
         validate_pack(pack)
 
 
+def test_frozen_mac_requires_signatures_through_the_bundled_packs_link(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    frameworks = tmp_path / "Contents" / "Frameworks"
+    packs = frameworks.parent / "Resources" / "packs"
+    frameworks.mkdir(parents=True)
+    packs.mkdir(parents=True)
+    (frameworks / "packs").symlink_to("../Resources/packs", target_is_directory=True)
+    (packs / ".signatures-required").touch()
+    bundled = _pack(packs)
+    external = _pack(tmp_path)
+    monkeypatch.setattr("golavo_core.resources.is_frozen", lambda: True)
+    monkeypatch.setattr("golavo_core.resources.resource_root", lambda: frameworks)
+    monkeypatch.delenv("GOLAVO_REQUIRE_SIGNED_PACKS", raising=False)
+    monkeypatch.delenv("GOLAVO_ALLOW_UNSIGNED_PACKS", raising=False)
+
+    for path in (frameworks / "packs" / bundled.name, bundled.resolve()):
+        with pytest.raises(ValueError, match="missing manifest signature"):
+            validate_pack(path)
+    assert validate_pack(external)["source_id"] == "test-source"
+
+
 def test_registered_pack_binds_manifest_bytes_path_and_source(tmp_path: Path) -> None:
     root = tmp_path / "root"
     root.mkdir()
