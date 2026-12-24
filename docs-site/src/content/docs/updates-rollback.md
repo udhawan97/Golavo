@@ -94,6 +94,10 @@ After the version bump and release notes land on main, dispatch the Release
 workflow on main with the stable channel. It runs preflight checks and retains
 the signed packages for review. The previous stable release stays available.
 
+A stable candidate must pass separate MSI and NSIS upgrade and rollback
+tests against the retained installers. Pull request tests use older releases.
+Each new package also needs a usable window, offline checks and local model tests.
+
 Follow the [release acceptance guide](https://github.com/udhawan97/Golavo/blob/main/packaging/RELEASE_ACCEPTANCE.md)
 to verify the exact downloads on macOS and Windows. Reviewers check each
 installer, updater and recovery path. The acceptance tag binds that evidence

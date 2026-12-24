@@ -1,5 +1,22 @@
 # Engineering maintenance log
 
+## 2026-12-23 — Stage the next desktop candidate
+
+**IN_PROGRESS** · CAPO `6FGvdX` resumes [#170](https://github.com/udhawan97/Golavo/pull/170)
+on `test/staged-windows-updater` from `d19bea15a6bc080f418b6d929b155efcdd64f8a9`.
+P6b combines the Windows installer checks with main
+`72f3c06963810f2b20a4dab2a3c1ed618ac148e4`. The only conflict was this log.
+Keep the earlier entries below. Two four-role plan rounds covered the merge
+and the v0.21.0 source candidate. The old Mac job was canceled before
+assignment. Require fresh hosted checks at the new head.
+
+The v0.20.0 tag already exists. Keep its downloads and test new signed bytes
+through the manual release workflow only after source gates pass. See
+[release acceptance](packaging/RELEASE_ACCEPTANCE.md) for installer, local
+model and recovery checks. Hold publication on missing evidence and retain
+the previous installers and ledgers. Revert source through review if needed.
+The linked PR records the exact candidate, results, next step and claim release.
+
 ## 2026-12-23 — macOS startup on PR #172
 
 **IN_PROGRESS** · CAPO `Ur5v45` resumes `feat/premier-league-gameweeks` at

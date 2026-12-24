@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <img alt="version v0.20.0" src="https://img.shields.io/badge/version-v0.20.0-6082b8?style=flat-square">
+  <sub>Source candidate</sub> <img alt="version v0.21.0" src="https://img.shields.io/badge/version-v0.21.0-6082b8?style=flat-square">
   <img alt="Local-first" src="https://img.shields.io/badge/runtime-local--first-0b6e4f?style=flat-square">
   <img alt="macOS and Windows" src="https://img.shields.io/badge/desktop-macOS_%2B_Windows-101312?style=flat-square">
   <img alt="Unsigned pre-alpha" src="https://img.shields.io/badge/status-unsigned_pre--alpha-d9622b?style=flat-square">
@@ -45,7 +45,7 @@
 </p>
 
 > [!WARNING]
-> Golavo is a **v0.20.0 pre-alpha** with OS-unsigned installers, built in the open. The
+> Golavo is a **v0.21.0 pre-alpha** source candidate. [Desktop downloads](https://github.com/udhawan97/Golavo/releases/latest) still install v0.20.0. The
 > deterministic engine, the on-demand multi-model **Match Cockpit** (Replay for a played
 > match, Preview for a scheduled one), Games-first browsing, historical backtests, the
 > international and bundled-league seal→score loops, approved-source refresh, followed-match checks while the app
@@ -58,13 +58,10 @@
 > top-five fixture player match data, and bounded top-five transfer records in separate
 > provider panels. The Match Cockpit now begins with a fixed Study Desk over separate model
 > voices, exact-score and goal-line marginals, and explicit unavailable scorer/corner/card
-> forecasts. The
-> World Cup outlook and the domestic standings/season engine are implemented, and the 2026–27
-> fixture lists for the five bundled leagues now certify complete, so the seeded season
-> outlook runs (it still fails closed per request if a certificate fails). Official
-> bundles authenticate their pack manifests and checksum ledger; OS code signing,
-> notarization, a second independent club-result source, and observed
-> independently cleared model-input xG/lineups/injuries are not.
+> forecasts. Season simulations require a complete, verified schedule and results.
+> Missing Premier League results currently block the full-season outlook. Official
+> bundles authenticate pack manifests and the checksum list. OS signing and
+> notarization remain unavailable.
 > This is a football analysis workbench, **not a betting product**. Optional
 > Sportmonks odds/predictions are isolated, attributed outside signals — never a
 > Golavo forecast, model input, affiliate surface, or bet-placement path.
@@ -75,6 +72,17 @@
 > the hosted release gate. Provider-backed behavior still depends on the user's own token, subscription,
 > entitlement, and an explicit foreground fetch. Archive restore and checkpoint creation
 > require the installed desktop app's private launch token.
+
+## Try the Premier League preview from source
+
+Open **Leagues → Premier League → Show probabilities**. Switch between fixtures
+and the club table to compare Elo and Dixon–Coles for the same gameweek.
+These are speculative estimates for one match. A team’s row shows its chance
+of a win, draw or loss in that fixture.
+
+**Turn on automatic scores** opts into a separate OpenLigaDB feed. Community
+scores stay out of training, forecasts and settlement. Keep Golavo open for
+followed-match reminders. [Read the changes and limits](docs/releases/v0.21.0.md).
 
 ## Golavo at a glance
 
@@ -235,7 +243,7 @@ The model gets one chance to speak before kickoff. VAR is not available for JSON
 | 🔭 | **Open any match in the Match Cockpit** — past or upcoming, club or international | A fixed Study Desk plus a six-chapter, leak-safe programme: separate model voices, exact score and goal-line marginals, form, fitted style, history, Score Outlook, verdict and pick, plus the optional evidence-bound analyst column |
 | ⚽ | **Browse Games, Leagues, and search 100,000 matches** — recent results, any upcoming fixtures, the big-five leagues, and UEFA club competitions | A useful home from the first launch, offline, with an empty ledger — the app opens on football, not on an audit form |
 | 🗺️ | **Open the Conditions Snapshot** — pinned GeoNames city context, local kickoff when exact, rest since each side's previous indexed match, an offline Natural Earth travel map, and an opt-in Open-Meteo forecast for eligible upcoming fixtures | Display-only context with visible attribution and explicit unknowns; weather is kept only when fetched before kickoff, and none of it enters a model |
-| 🏟️ | **Open a domestic league's Season outlook** — title, top-four and relegation odds per model voice, with an optional 1-to-12-result conditional run | Runs for all five bundled leagues after the complete-schedule gate. Verified and conditional engine values stay side by side; hypotheticals are never saved, sealed, or fed back into a model |
+| 🏟️ | **Open a domestic league's Season outlook** — title, top-four and relegation odds per model voice, with an optional 1-to-12-result conditional run | Available for a league only when its schedule and past results are complete. Verified and conditional engine values stay side by side; hypotheticals are never saved, sealed, or fed back into a model |
 | 🏆 | **Open the World Cup 2026 outlook** — switch between Ratings, Goals, and the baseline | Exact four-team bracket enumeration with a disclosed extra-time rule, never blended or written as a sealed forecast |
 | 📚 | **Open World Cup history** — switch between the women's 1991–2019 and men's 1930–2022 records | Titles, finals, appearances, final fours, and player awards from one hash-verified CC-BY-SA pack; reference history only, never training data or a seal |
 | 🔬 | **Open historical team research** — choose a club inside its exact competition-and-era disclosure | Team-only progressive passing, shot, event-run, and research-xT summaries from the 1,941-match Pappalardo/Wyscout corpus; never current-player data or a model input |
@@ -288,7 +296,7 @@ The model gets one chance to speak before kickoff. VAR is not available for JSON
 | **World Cup history archive** | Women's 1991–2019 and men's 1930–2022 tournament records, pedigree, final fours, and awards from the isolated, pinned Fjelstul CC-BY-SA-4.0 pack. The archive is descriptive only and cannot train, forecast, simulate, or seal. |
 | **Historical team research** | Seven isolated CC-BY-4.0 competition-era artifacts cover 1,941 Pappalardo/Wyscout matches and 3,251,294 events. Only team aggregates ship; raw events and player identities do not. |
 | **Your Call / My Season** | Kickoff-locked score picks with SHA-256 integrity, durable local storage, five deterministic rivals, 3 / 1 / +1 scoring, standings, history, filters, cumulative points, and streaks |
-| **My Teams** | Exact competition-and-team local favorites for the five certified domestic outlooks, with current/projected points, like-for-like local change notes, a five-match importance-labelled run-in, live follow/pick routing, portable preference preview, and fail-closed rename/promotion handling. |
+| **My Teams** | Exact competition-and-team local favorites for the five supported domestic leagues, with current/projected points, like-for-like local change notes, a five-match importance-labelled run-in, live follow/pick routing, portable preference preview, and fail-closed rename/promotion handling. |
 | **Team dossiers** | The dedicated exact-identity reading keeps the observed record, the complete available model-voice set, and competition-scoped ratings/strength/workload/run-in context visibly separate. A missing voice identity withholds the whole comparison; reading the dossier never loads or settles pick records. |
 | **Approved-source refresh** | Consent-gated manual, launch, and while-open checks across eight fixed repositories: martj42, World Cup/football JSON, and five country Football.TXT sources. Current domestic schedules/results activate only from exact allowlisted paths after validation; failures keep the last-known-good generation. Checksummed local application receipts retain explicit secondary-append gap reporting in Trust Center. |
 | **Followed matches** | Local follow/unfollow, targeted source checks, deduplicated kickoff/venue/score/settlement history, a bounded recent-update inbox, static exact-time calendar export, and optional desktop notifications. No account, cloud sync, daemon, Login Item, or LaunchAgent. |
@@ -403,7 +411,7 @@ Retrospective seals against retained source states remain test artifacts, not fo
 ## Coverage — no dramatic hand-waving
 
 Golavo's **forward** surfaces are men's senior full internationals and the five pinned,
-completeness-certified 2026–27 domestic schedules. The domestic loop is deliberately
+2026–27 domestic schedules. A fixture can support a preview even when missing results pause the season outlook. The domestic loop is deliberately
 bounded: schedule rows provide fixture identity and cutoff timing, while training still
 uses only accepted completed history. It is not a claim of a continuously updating live
 club feed, and automatic club grading stays pending until two independent result sources
@@ -641,7 +649,7 @@ Transfer Desk.
 | Remaining workstream | What remains | Gate |
 |---|---|---|
 | **Live club continuity** | keep lawful schedules current beyond the pinned 2026–27 season and add a second independent result source for automatic grading | verified source licenses, complete coverage, cadence, cutoff semantics, and source agreement |
-| **League Outlook continuity** | refresh future schedules only after they pass the same complete, gap-free certificate as 2026–27 | lawful complete season state |
+| **League Outlook continuity** | refresh future schedules only after they pass the complete schedule and result checks | lawful complete season state |
 | **Observed match data** | optional verified lineups, injuries, xG, scorers, corners, and cups | lawful licensed source; typed provenance-safe adapters |
 | **Distribution trust** | OS-signed Windows installers and signed/notarized macOS releases | real platform signing credentials and release-matrix validation |
 | **External checkpoint anchoring** | decide whether an opt-in independent anchor adds enough value beyond local recovery | explicit provider/privacy/retention design, revocation, and proof that local-only operation remains complete |
