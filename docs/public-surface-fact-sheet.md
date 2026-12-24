@@ -13,7 +13,7 @@ packaged-release behavior, and future work into one claim.
 | Claim | Status | Evidence | Public wording |
 |---|---|---|---|
 | Published stable release | v0.20.0; tag commit `0b188f6d9fc973f8f97d3347aafa0c75300fb866` | Stable GitHub release verified with Apple Silicon DMG/app updater payload, Windows x64 EXE/MSI, `latest.json`, aggregate checksums, detached signatures, SBOMs, and release inventories | Retain the OS-unsigned warning; Windows packages were not executed during the macOS verification pass |
-| Repository source | The containing documentation commit; packaged authority remains the exact v0.20.0 tag | Git history plus the current source, tests, and contract files | Distinguish current source documentation from the tagged packaged release |
+| Repository source | v0.21.0 source candidate, with desktop downloads still on v0.20.0 | Git history plus the current source, tests, and contract files | Distinguish current source documentation from the tagged packaged release |
 | Public website | GitHub Pages from `docs-site/` on `main` | `.github/workflows/pages.yml`, `docs-site/astro.config.mjs` | The site may document source behavior, but every download surface must retain the release boundary |
 
 ## Current product claims
@@ -22,6 +22,7 @@ packaged-release behavior, and future work into one claim.
 |---|---|---|
 | Deterministic match forecasts | `core/golavo_core/`, `server/golavo_server/main.py` | The statistical engine owns every probability; model voices are not averaged |
 | Sealed and scored forecast artifacts | `core/golavo_core/artifacts.py`, `docs/contracts/forecast_artifact.schema.json` | A scored/voided successor never rewrites the seal; bytes and local checkpoints do not prove timing, while independent pre-cutoff publication can add external timing evidence |
+| Premier League gameweeks | `ui/src/components/GameweekBoard.tsx`, `ui/src/components/PremierCommunityResults.tsx` | Source candidate only. Match estimates are speculative. Optional community scores are separate and cannot clear the season simulation hold. |
 | Portable forecast proof | `core/golavo_core/proof.py` | Included bytes and lineage can verify locally; descriptor-only source bytes, authenticity, completeness, creation time, and accuracy are not proved |
 | Local checkpoint chain | `server/golavo_server/ledger_checkpoints.py` | Detects changes relative to earlier local checkpoints; format `0.2.0` can extend a verified `0.1.0` head without rewriting old bytes; no external authenticity or real-world timestamp proof |
 | Forecast-ledger archive/restore | `server/golavo_server/personal_archive.py` | Includes forecast artifacts, picks, followed-match state, and the verified head-reachable checkpoint chain when present; accepts legacy archives and rehearses recovery in a disposable ledger before mutation; excludes team favorites, credentials, providers, overlays, weather, research, refresh generations, and caches |

@@ -6,6 +6,19 @@ aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 0.21.0 candidate
+
+- Compare Premier League gameweek probabilities by fixture or club. Preview
+  scheduled matches with enough history while incomplete seasons remain on hold.
+- Opt into separate community scores and follow matches for reminders while
+  Golavo is open. A refresh now picks up corrected kickoff times.
+- Load the Mac engine from the app bundle, check linked pack signatures and
+  explain how to recover when the local engine stops responding.
+- Keep private diagnostics out of user-facing errors. Validate local paths and
+  use direct Windows installer updates with separate staged MSI and NSIS checks.
+
+See the [candidate notes](docs/releases/v0.21.0.md) for data and upgrade limits.
+
 - Refresh the 2026–27 Premier League schedule, preserve corrected exact kickoffs
   and show missing results beside speculative match previews.
 - Compare match probabilities by gameweek or club, see where models differ

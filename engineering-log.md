@@ -1,5 +1,22 @@
 # Engineering maintenance log
 
+## 2026-12-23 — Stage the next desktop candidate
+
+**IN_PROGRESS** · CAPO `6FGvdX` resumes [#170](https://github.com/udhawan97/Golavo/pull/170)
+on `test/staged-windows-updater` from `d19bea15a6bc080f418b6d929b155efcdd64f8a9`.
+P6b combines the Windows installer checks with main
+`72f3c06963810f2b20a4dab2a3c1ed618ac148e4`. The only conflict was this log.
+Keep the earlier entries below. Two four-role plan rounds covered the merge
+and the v0.21.0 source candidate. The old Mac job was canceled before
+assignment. Require fresh hosted checks at the new head.
+
+The v0.20.0 tag already exists. Keep its downloads and test new signed bytes
+through the manual release workflow only after source gates pass. See
+[release acceptance](packaging/RELEASE_ACCEPTANCE.md) for installer, local
+model and recovery checks. Hold publication on missing evidence and retain
+the previous installers and ledgers. Revert source through review if needed.
+The linked PR records the exact candidate, results, next step and claim release.
+
 ## 2026-12-23 — macOS startup on PR #172
 
 **IN_PROGRESS** · CAPO `Ur5v45` resumes `feat/premier-league-gameweeks` at
@@ -73,6 +90,22 @@ delivery PR is the record for the final SHA, review, CI and integration state.
   replacement. Keep software publication held for native acceptance and #170.
   The docs lock triggers a rebuild of the existing Pages site on merge.
   Roll back by reviewed revert, preserving user history and the last good index.
+
+## 2026-12-21 — Staged Windows installer checks
+
+CAPO HOIDVr · P6b prerequisite · IN_PROGRESS on `test/staged-windows-updater`
+from `62a0a0d3379cdeb888a9afbaebfa70afaac5130c`. The previous drill exercised
+published installers only. Reuse its two disposable Windows jobs and direct
+updater driver to test signed candidate bytes before publication. Check both
+jobs against the signed archive at each promotion gate. Keep full native
+acceptance separate. Both four-role planning rounds preceded edits.
+
+The baseline let a simulated promotion finish with missing installer evidence.
+The new checks bind each install step to the run, source, baseline, artifact
+and file digest. See [the procedure](packaging/RELEASE_ACCEPTANCE.md).
+Use the linked PR for exact source and hosted results. Revert this slice by
+reviewed PR if required and keep publication on hold. No release or model
+download is part of the test change.
 
 ## 2026-12-18 — CAPO direct updates and startup
 

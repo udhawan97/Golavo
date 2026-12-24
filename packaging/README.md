@@ -21,7 +21,9 @@ app tarball. The updater keeps Rustls and signature checks. Legacy Windows ZIP
 updates are unsupported. On same-repository PRs the desktop jobs use separate
 disposable Windows runners to test the signed v0.19.0 → v0.20.0 installers,
 interruption, signature rejection and manual reinstall. These historical tests
-do not qualify new release bytes. Never run the install script on a personal PC.
+do not qualify new release bytes. The stable Release workflow uses two fresh
+Windows machines to test those bytes separately before [native acceptance](RELEASE_ACCEPTANCE.md).
+Never run the install script on a personal PC.
 
 Outputs land in `packaging/out/` (gitignored) and are uploaded as release assets.
 

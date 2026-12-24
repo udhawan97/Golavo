@@ -9,7 +9,8 @@ The newest stable desktop build is always available from the
 [latest GitHub release](https://github.com/udhawan97/Golavo/releases/latest). The website
 buttons below follow that same published release.
 
-v0.20.0 is the published milestone described here. Its exact tag, installers, updater payloads,
+For the v0.21.0 candidate, [run from source](/Golavo/build-from-source/).
+The desktop links still install v0.20.0. Its exact tag, installers, updater payloads,
 checksums, signatures, SBOMs, and release inventories passed the stable release gate. Always
 use the newest stable GitHub release as the publication authority. The installers remain
 OS-unsigned and macOS is not notarized. See [Download & run](/Golavo/download/) for the live boundary.
