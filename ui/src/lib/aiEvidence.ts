@@ -5,13 +5,13 @@
  * Pure functions only (unit-tested): the UI never invents a source; every
  * legend entry resolves to a source the backend envelope actually sent.
  */
-import type { AiNarration, NarrationClaim, SourceRef } from "./ai";
+import type { NarrationClaim, SourceRef } from "./ai";
 
 export interface EvidenceEntry {
   /** 1-based footnote number, assigned in first-citation order. */
   index: number;
   source: SourceRef;
-  /** How many claims/scenarios (and the verdict) cite this source. */
+  /** How many claims/scenarios cite this source. */
   citedBy: number;
 }
 
@@ -21,20 +21,11 @@ export interface EvidenceIndex {
   indexOf: (sourceId: string) => number | null;
 }
 
-/** Walk the narration in reading order (verdict → claims → scenarios), assign
- *  each distinct cited source a stable footnote number, and count citations.
- *  Source ids the envelope doesn't know are skipped — never fabricated. */
-export function buildEvidenceIndex(
-  narration: Pick<AiNarration, "claims" | "scenarios"> & { verdict?: NarrationClaim | null },
-  sources: SourceRef[],
-): EvidenceIndex {
+/** Number only displayed claims and scenarios, in reading order.
+ *  Skip source ids the envelope doesn't know. */
+export function buildEvidenceIndex(items: NarrationClaim[], sources: SourceRef[]): EvidenceIndex {
   const byId = new Map(sources.map((s) => [s.source_id, s]));
   const entries = new Map<string, EvidenceEntry>();
-  const items: NarrationClaim[] = [
-    ...(narration.verdict ? [narration.verdict] : []),
-    ...narration.claims,
-    ...narration.scenarios,
-  ];
   for (const item of items) {
     // Dedupe within one claim too — citing the same source twice is one vote.
     for (const sid of new Set(item.source_ids)) {

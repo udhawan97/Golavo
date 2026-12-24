@@ -23,7 +23,9 @@ Local endpoints are OpenAI-compatible: Ollama at `http://localhost:11434/v1`, ll
 
 ### The verdict and the deeper read
 
-Every read opens with a one-line **verdict** — the engine's single most likely outcome, stated with its own probability (e.g. "Spain to win — 41.6%"). It is held to exactly the same rules as any claim: the number must be one the engine produced, or the verdict is dropped (never guessed). Below it, the read is instructed to **connect** the evidence — the reader already sees every fact and probability on screen, so the AI's value is in linking them (tensions between the models, corroborations, historical analogues), not restating a number in isolation.
+In the **v0.21.0 candidate**, the engine supplies the pick at the top of Fast and Deep reads, including saved responses. For a match, look for agreement between the models. On a sealed forecast, the pick follows the single highest probability. If the engine abstains, the models split or the top probabilities tie, the read leaves the pick out.
+
+A draw can be the most likely exact score while a home win is the most likely overall outcome. The home win includes every score where the home side wins. AI can explain that distinction and point to the evidence. Its suggested verdict never sets the pick.
 
 ### Fast and Deep
 
@@ -98,7 +100,7 @@ AI receives a **MatchEvidenceBundle**: the sealed forecast, cited facts, typed f
 
 ## Hard rules
 
-1. Output is schema-validated JSON (`verdict`, `claims`, `scenarios`, `candidate_facts`, and — when their lanes are on — `research_notes` and `background`). Local and OpenAI-compatible decoding is constrained to this schema (`response_format: json_schema`), so even a small local model returns the right shape rather than free-form prose. A claim whose number doesn't match the engine's exact display is dropped individually — its number is never shown — while the other verified claims stand. The verdict and the optional research/background lanes are reviewed separately, so a bad one is dropped without voiding the grounded claims.
+1. Output is schema-validated JSON (`verdict`, `claims`, `scenarios`, `candidate_facts`, and — when their lanes are on — `research_notes` and `background`). Local and OpenAI-compatible decoding is constrained to this schema (`response_format: json_schema`), so even a small local model returns the right shape rather than free-form prose. A claim whose number doesn't match the engine's exact display is dropped individually — its number is never shown — while the other verified claims stand. The optional verdict field is checked separately. In the v0.21.0 candidate the app ignores that field when displaying the pick. Research and background notes have separate checks.
 2. **Numeric whitelist** — every numeric token must exactly match the trusted display of an `allowed_numbers` id referenced by that same claim. Units and references cannot be swapped; spelled, fractional, compound, and scientific notation fail closed. Any mismatch rejects the output (one retry, then Local-only fallback). Harmless extra keys a small model adds are pruned rather than failing the whole answer; the betting and credential scanners fold Unicode look-alikes and strip zero-width characters so obfuscated terms are still caught.
 3. Claims without `source_ids` are dropped; numbered claims must cite one of the number's own trusted sources.
 4. A betting-lexicon filter rejects "locks," "units," and odds formats.

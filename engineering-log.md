@@ -1,5 +1,26 @@
 # Engineering maintenance log
 
+## 2026-12-23 — Keep the engine pick consistent in AI reads
+
+**IN_PROGRESS** · CAPO `6FGvdX` continues P6b on `fix/engine-verdict`
+from `e8b0233bf6fa223355532d81c3bb1926a277f72f`.
+[#170](https://github.com/udhawan97/Golavo/pull/170) and
+[#173](https://github.com/udhawan97/Golavo/pull/173) merged. The
+[staged build](https://github.com/udhawan97/Golavo/actions/runs/51506607029)
+passed both Windows installer drills but failed Mac acceptance. For Aston
+Villa against Leeds, the engine picked Villa while the Fast read displayed
+“Draw” as verified. A valid citation cannot prove that a sentence agrees
+with the engine.
+
+Two four-role plan rounds covered the shared AI header, both callers,
+citations, tests and documentation. Require one engine pick or none on
+fresh and cached reads. Keep the failed build out of promotion. See the
+linked PR handoff for tests, integration and claim status. Keep v0.20.0
+public and revert source through review if necessary. After integration
+freeze a new candidate and repeat [native acceptance](packaging/RELEASE_ACCEPTANCE.md)
+on all four packages, recording the main verdict and entire AI header
+together for Fast and Deep.
+
 ## 2026-12-23 — Restore the pinned release environment
 
 **IN_PROGRESS** · CAPO `6FGvdX` continues P6b on `fix/release-python-runner`.

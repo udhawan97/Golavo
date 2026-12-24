@@ -1,5 +1,5 @@
 import type { NarrationClaim } from "./ai";
-import type { Outcome, Probs } from "./contract";
+import type { MatchAnalysis, Outcome, Probs } from "./contract";
 
 /**
  * A deterministic reading order for the AI response. The server owns every
@@ -12,19 +12,10 @@ export interface AiPresentation {
   notes: NarrationClaim[];
 }
 
-/** Replace bare engine outcome tokens with the fixture labels already visible
- * in the cockpit. Local models sometimes return `home` or `away` verbatim;
- * those are implementation terms, not useful verdict copy for a reader. */
-export function presentVerdictText(text: string, homeTeam: string, awayTeam: string): string {
-  const outcome = text.trim().toLocaleLowerCase();
-  if (outcome === "home" || outcome === "home win" || outcome === "the home side") {
-    return homeTeam;
-  }
-  if (outcome === "away" || outcome === "away win" || outcome === "the away side") {
-    return awayTeam;
-  }
-  if (outcome === "draw" || outcome === "a draw") return "Draw";
-  return text;
+/** Mirror the match verdict's eligibility. A split council has no leader. */
+export function matchLeadingOutcome(analysis: MatchAnalysis | null): Outcome | null {
+  if (!analysis || analysis.abstained || !analysis.score_matrix) return null;
+  return analysis.council.leading_outcome;
 }
 
 /** Turn a deterministic engine outcome into reader-facing fixture copy. */
@@ -43,7 +34,7 @@ export function leadingOutcomeFromProbs(probs: Probs | null): Outcome | null {
     ["away", probs.away],
   ];
   ranked.sort((left, right) => right[1] - left[1]);
-  return ranked[0][0];
+  return ranked[0][1] > ranked[1][1] ? ranked[0][0] : null;
 }
 
 export function presentAiClaims(claims: NarrationClaim[]): AiPresentation {

@@ -20,7 +20,10 @@ vi.mock("../lib/hooks", async (importOriginal) => ({
 vi.mock("../components/CommentatorsNotebook", () => ({
   CommentatorsNotebook: () => null,
 }));
-vi.mock("../components/ai/AiDeepRead", () => ({ AiDeepRead: () => null }));
+vi.mock("../components/ai/AiDeepRead", () => ({
+  AiDeepRead: ({ context }: { context: { leadingOutcome: string | null } }) =>
+    <span data-testid="read-pick">{context.leadingOutcome ?? "none"}</span>,
+}));
 vi.mock("../components/ScoredPanel", () => ({ ScoredPanel: () => null }));
 vi.mock("../components/LocalTrackRecordContext", () => ({
   LocalTrackRecordContext: () => <section>Track record ready</section>,
@@ -48,6 +51,23 @@ afterEach(() => {
 async function renderDetail() {
   await act(async () => root.render(<ForecastDetail id={artifact.artifact_id} />));
 }
+
+describe("ForecastDetail AI pick", () => {
+  it.each([
+    ["sealed", false, 0.5, "away"],
+    ["sealed", true, 0.5, "none"],
+    ["abstained", false, 0.5, "none"],
+    ["sealed", false, 0.4, "none"],
+  ] as const)("handles %s, abstention %s, away probability %s", async (status, abstained, away, pick) => {
+    vi.mocked(fetchCalibration).mockImplementation(() => new Promise(() => undefined));
+    vi.mocked(fetchForecast).mockResolvedValue({
+      ...artifact, status,
+      forecast: { ...artifact.forecast, abstained, probs: { home: 0.4, draw: 0.6 - away, away } },
+    });
+    await renderDetail();
+    expect(container.querySelector('[data-testid="read-pick"]')?.textContent).toBe(pick);
+  });
+});
 
 describe("ForecastDetail supplemental calibration", () => {
   it("renders the forecast while the independent calibration request is still slow", async () => {

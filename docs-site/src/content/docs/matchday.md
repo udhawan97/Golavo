@@ -232,9 +232,9 @@ Notebook is the deeper cut rather than a repeat. See the
 
 An optional narrative and scenario synthesis, always subordinate to the deterministic numbers.
 It reads and connects the match's notes and model council (and sealed forecasts), cites only the
-engine's numbers, and can never change one. The result opens with a verdict, groups the strongest
-findings and scenarios for a quick read, keeps exact evidence behind disclosure, and separates
-opt-in web findings under a not-engine-verified badge.
+engine's numbers, and can never change one. In the v0.21.0 candidate, a read shows an engine
+pick only when the match or sealed forecast has a clear leader. You can still explore the
+explanations and scenarios, expand the evidence and see which findings came from the web.
 
 Choose **Fast** for a short read from the smaller assigned model, or **Deep analysis** for more
 evidence and connected scenarios from the larger model (usually 5–8 minutes). The panel reports

@@ -147,7 +147,7 @@ function Detail({
           homeTeam: match.home_team,
           awayTeam: match.away_team,
           historySupport: legacyHistorySupport(forecast.uncertainty),
-          leadingOutcome: leadingOutcomeFromProbs(forecast.probs),
+          leadingOutcome: abstained || forecast.abstained ? null : leadingOutcomeFromProbs(forecast.probs),
         }}
       />
     </div>

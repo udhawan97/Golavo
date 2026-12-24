@@ -14,7 +14,7 @@ import type {
 import type { AiDepth } from "../../lib/ai";
 import { buildEvidenceIndex, hostnameOf, sourceKindLine } from "../../lib/aiEvidence";
 import type { EvidenceIndex } from "../../lib/aiEvidence";
-import { presentAiClaims, presentOutcome, presentVerdictText } from "../../lib/aiPresentation";
+import { presentAiClaims, presentOutcome } from "../../lib/aiPresentation";
 import type { HistorySupportLevel, Outcome, Uncertainty } from "../../lib/contract";
 import { legacyHistorySupport } from "../../lib/analysisPresentation";
 import {
@@ -34,7 +34,7 @@ export interface AiDisplayContext {
   awayTeam: string;
   uncertainty?: Uncertainty | null;
   historySupport?: HistorySupportLevel | null;
-  /** Deterministic engine result used only when the local model omits verdict. */
+  /** The engine alone supplies the pick, including for cached reads. */
   leadingOutcome?: Outcome | null;
 }
 
@@ -84,28 +84,26 @@ export function Result({
   const sourceById = new Map<string, SourceRef>(data.sources.map((source) => [source.source_id, source]));
   const numberById = new Map<string, NumberRef>(data.numbers.map((number) => [number.id, number]));
   const { claims, scenarios } = data.narration;
-  const verdict = data.narration.verdict ?? null;
-  const fallbackOutcome = verdict ? null : context?.leadingOutcome ?? null;
+  // Source and number checks cannot establish that a model named the right team.
+  const pick = context?.leadingOutcome
+    ? presentOutcome(context.leadingOutcome, context.homeTeam, context.awayTeam)
+    : null;
   const research = data.narration.research_notes ?? [];
   const background = data.narration.background ?? [];
-  const evidence = buildEvidenceIndex(data.narration, data.sources);
   const presentation = presentAiClaims(claims);
+  const evidence = buildEvidenceIndex([
+    ...(presentation.story ? [presentation.story] : []),
+    ...presentation.signals,
+    ...scenarios,
+    ...presentation.notes,
+  ], data.sources);
   const nothing =
-    !verdict && !fallbackOutcome && claims.length === 0 && scenarios.length === 0 &&
+    !pick && claims.length === 0 && scenarios.length === 0 &&
     research.length === 0 && background.length === 0;
 
   return (
     <div className="ai-result">
-      {(verdict || fallbackOutcome) && (
-        <VerdictHero
-          claim={verdict}
-          fallbackOutcome={fallbackOutcome}
-          context={context}
-          sourceById={sourceById}
-          numberById={numberById}
-          evidence={evidence}
-        />
-      )}
+      {context && pick && <VerdictHero context={context} pick={pick} />}
 
       {presentation.story && (
         <MatchStory
@@ -179,18 +177,16 @@ function claimNumbers(claim: NarrationClaim, numberById: Map<string, NumberRef>)
 
 function ClaimText({
   claim,
-  text,
   sourceById,
   evidence,
 }: {
   claim: NarrationClaim;
-  text?: string;
   sourceById: Map<string, SourceRef>;
   evidence: EvidenceIndex;
 }) {
   return (
     <p className="ai-claim__text measure">
-      {text ?? claim.text}
+      {claim.text}
       {claim.source_ids.map((sourceId) => {
         const index = evidence.indexOf(sourceId);
         const source = sourceById.get(sourceId);
@@ -234,72 +230,33 @@ function WhyThis({ claim, sourceById }: { claim: NarrationClaim; sourceById: Map
   );
 }
 
-function VerdictHero({
-  claim,
-  fallbackOutcome,
-  context,
-  sourceById,
-  numberById,
-  evidence,
-}: {
-  claim: NarrationClaim | null;
-  fallbackOutcome: Outcome | null;
-  context?: AiDisplayContext;
-  sourceById: Map<string, SourceRef>;
-  numberById: Map<string, NumberRef>;
-  evidence: EvidenceIndex;
-}) {
+function VerdictHero({ context, pick }: { context: AiDisplayContext; pick: string }) {
   return (
     <section className="ai-verdict" aria-labelledby="ai-verdict-h">
       <div className="ai-verdict__topline">
         <span className="ai-verdict__icon" aria-hidden><ShieldCheckIcon size={20} /></span>
         <div>
           <span className="ai-verdict__kicker">
-            {claim ? "Analyst verdict · engine-verified" : "Engine verdict · deterministic"}
+            Engine verdict · deterministic
           </span>
           <h3 id="ai-verdict-h">At a glance</h3>
         </div>
-        {(context?.historySupport || context?.uncertainty) && (
+        {(context.historySupport || context.uncertainty) && (
           <span className={`ai-uncertainty ai-uncertainty--${context.historySupport ?? legacyHistorySupport(context.uncertainty!)}`}>
             {context.historySupport ?? legacyHistorySupport(context.uncertainty!)} history support
           </span>
         )}
       </div>
-      {context && (
-        <div className="ai-versus" aria-label={`${context.homeTeam} versus ${context.awayTeam}`}>
-          <span className="ai-versus__team ai-versus__team--home">{context.homeTeam}</span>
-          <span className="ai-versus__mark" aria-hidden>v</span>
-          <span className="ai-versus__team ai-versus__team--away">{context.awayTeam}</span>
-        </div>
-      )}
-      {context?.leadingOutcome && (
-        <div className="ai-verdict__pick" aria-label={`Engine pick: ${presentOutcome(
-          context.leadingOutcome,
-          context.homeTeam,
-          context.awayTeam,
-        )}`}>
-          <span className="ai-verdict__pick-label">Engine pick</span>
-          <strong>{presentOutcome(context.leadingOutcome, context.homeTeam, context.awayTeam)}</strong>
-          <span className="ai-verdict__pick-note">leading outcome</span>
-        </div>
-      )}
-      <div className="ai-verdict__statement">
-        {claim ? (
-          <ClaimText
-            claim={claim}
-            text={context
-              ? presentVerdictText(claim.text, context.homeTeam, context.awayTeam)
-              : claim.text}
-            sourceById={sourceById}
-            evidence={evidence}
-          />
-        ) : context && fallbackOutcome ? (
-          <p className="ai-claim__text measure">
-            {presentOutcome(fallbackOutcome, context.homeTeam, context.awayTeam)}
-          </p>
-        ) : null}
+      <div className="ai-versus" aria-label={`${context.homeTeam} versus ${context.awayTeam}`}>
+        <span className="ai-versus__team ai-versus__team--home">{context.homeTeam}</span>
+        <span className="ai-versus__mark" aria-hidden>v</span>
+        <span className="ai-versus__team ai-versus__team--away">{context.awayTeam}</span>
       </div>
-      {claim && <MetricStrip numbers={claimNumbers(claim, numberById)} />}
+      <div className="ai-verdict__pick" aria-label={`Engine pick: ${pick}`}>
+        <span className="ai-verdict__pick-label">Engine pick</span>
+        <strong>{pick}</strong>
+        <span className="ai-verdict__pick-note">leading outcome</span>
+      </div>
     </section>
   );
 }
