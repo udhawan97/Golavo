@@ -1,5 +1,21 @@
 # Engineering maintenance log
 
+## 2026-12-23 — Restore the pinned release environment
+
+**IN_PROGRESS** · CAPO `6FGvdX` continues P6b on `fix/release-python-runner`.
+[#170](https://github.com/udhawan97/Golavo/pull/170) merged at
+`38436a5de46a07411a678ad7804824e93eda928f`. All 18 main checks passed.
+The [first stable dispatch](https://github.com/udhawan97/Golavo/actions/runs/51496970284/job/159146106147)
+stopped before packaging. Ubuntu 26.04 lacked Python 3.12.10 x64.
+The [Python manifest](https://github.com/actions/python-versions/blob/955bee08215d4a64ebeed41119915bb55c1af231/versions-manifest.json)
+lists a build for 24.04. Pin the three Linux release jobs and test their
+runner labels in the release policy. Keep the frozen runtime and native gates.
+
+After merge, verify Python setup in all three jobs on a fresh stable dispatch.
+Bind both inventories to the new SHA. Keep v0.20.0 public until acceptance.
+Revert through review if needed. The #170 handoff links the repair, verification
+results and final claim disposition.
+
 ## 2026-12-23 — Stage the next desktop candidate
 
 **IN_PROGRESS** · CAPO `6FGvdX` resumes [#170](https://github.com/udhawan97/Golavo/pull/170)

@@ -36,6 +36,12 @@ def test_release_actions_and_runtime_versions_are_exactly_pinned() -> None:
     assert uv_versions and set(uv_versions) == {"0.11.30"}
 
 
+def test_linux_release_jobs_use_an_image_with_the_pinned_python() -> None:
+    jobs = yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))["jobs"]
+    for name in ("prepare", "preflight", "assemble"):
+        assert jobs[name]["runs-on"] == "ubuntu-24.04", name
+
+
 def test_release_permissions_are_job_local_and_least_privilege() -> None:
     workflow = yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))
     assert workflow.get("permissions") is None
