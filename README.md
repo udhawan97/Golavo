@@ -333,7 +333,7 @@ the AI wearing a very confident scarf.
 
 | | Statistical engine | Optional AI layer |
 |---|---|---|
-| **Owns** | Every probability, expected-goal value, score matrix, and evaluation metric | A one-line verdict, narrative, and scenario explanation |
+| **Owns** | The verdict, probabilities, expected goals, score matrix and evaluation metrics | Explanations and possible scenarios |
 | **Receives** | Pinned, typed local data | A deterministic evidence bundle with exact allowed numbers and sources |
 | **May** | Recompute an exploratory analysis from the same typed, cutoff-safe inputs | Cite facts, connect the evidence, and — only if you opt in — extract candidates from source text you explicitly selected |
 | **May never** | Hide a failed seal or rewrite history | Invent, adjust, override, or loosely paraphrase an engine number |
@@ -343,8 +343,9 @@ are deterministic and source-backed; a machine-checked dependency rule prevents 
 from importing forecast, model, or calibration writers. Coincidences are welcome in
 the pub. They do not get a key to the model.
 
-AI is **off by default**. When enabled, the read opens with a one-line **verdict** (the
-engine's most likely outcome) and then *connects* the evidence rather than restating it.
+AI is **off by default**. In the v0.21.0 candidate, the read shows an **engine pick**
+only when the match analysis or sealed forecast has a clear leader. The optional
+AI explains the evidence and possible scenarios.
 Every claim must survive schema validation, source checks, an exact numeric whitelist,
 quote grounding where required, and a betting-language filter. A failed response becomes
 `local_only`; the deterministic analysis carries on untouched.

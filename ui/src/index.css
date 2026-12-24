@@ -4876,14 +4876,6 @@ a.mn-compare__absent { color: var(--link); font-style: normal; }
   line-height: 1.1;
 }
 .ai-verdict__pick-note { color: var(--text-dim); font-size: var(--text-xs); }
-.ai-verdict__statement .ai-claim__text {
-  max-width: 64rem;
-  color: var(--text);
-  font-size: clamp(1.05rem, 2.1vw, 1.32rem);
-  font-weight: 650;
-  line-height: 1.43;
-  letter-spacing: -.012em;
-}
 
 .ai-section-heading {
   display: flex;

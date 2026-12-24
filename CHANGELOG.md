@@ -12,6 +12,7 @@ aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   scheduled matches with enough history while incomplete seasons remain on hold.
 - Opt into separate community scores and follow matches for reminders while
   Golavo is open. A refresh now picks up corrected kickoff times.
+- Keep the engine pick consistent in Fast and Deep reads, including cached reads.
 - Load the Mac engine from the app bundle, check linked pack signatures and
   explain how to recover when the local engine stops responding.
 - Keep private diagnostics out of user-facing errors. Validate local paths and

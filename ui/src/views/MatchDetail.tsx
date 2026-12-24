@@ -23,6 +23,7 @@ import type {
 import { FAMILY_LABELS } from "../lib/contract";
 import { fetchMatch, fetchMatchAnalysis, fetchMatchNotebook, sealMatch, SealApiError } from "../lib/api";
 import { pct, utc } from "../lib/format";
+import { matchLeadingOutcome } from "../lib/aiPresentation";
 import { analysisHistorySupport } from "../lib/analysisPresentation";
 import type { AsyncState } from "../lib/hooks";
 import { useAsync, useForecastMode } from "../lib/hooks";
@@ -368,7 +369,7 @@ function Detail({ id, detail }: { id: string; detail: MatchDetailResponse }) {
             homeTeam: match.home_team,
             awayTeam: match.away_team,
             historySupport: analysis ? analysisHistorySupport(analysis) : null,
-            leadingOutcome: analysis?.council.leading_outcome,
+            leadingOutcome: matchLeadingOutcome(analysis),
           }}
         />
       </ProgrammeChapter>
@@ -481,7 +482,7 @@ function MatchVerdict({
       </section>
     );
   }
-  const leading = analysis.council.leading_outcome;
+  const leading = matchLeadingOutcome(analysis);
   const call = leading === "home" ? `${home} to win` : leading === "away" ? `${away} to win` : leading === "draw" ? "Draw" : "Models split";
   const score = analysis.score_matrix.most_likely;
   return (

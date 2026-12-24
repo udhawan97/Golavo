@@ -15,11 +15,7 @@ function claim(text: string, sids: string[]): NarrationClaim {
 describe("buildEvidenceIndex", () => {
   it("dedupes sources and numbers them in first-citation order", () => {
     const idx = buildEvidenceIndex(
-      {
-        verdict: claim("v", ["engine"]),
-        claims: [claim("a", ["engine", "results"]), claim("b", ["results"])],
-        scenarios: [claim("c", ["web_1"])],
-      },
+      [claim("a", ["engine", "results"]), claim("b", ["results"]), claim("c", ["web_1"])],
       sources,
     );
     expect(idx.ordered.map((e) => e.source.source_id)).toEqual(["engine", "results", "web_1"]);
@@ -30,11 +26,7 @@ describe("buildEvidenceIndex", () => {
 
   it("counts how many claims cite each source", () => {
     const idx = buildEvidenceIndex(
-      {
-        verdict: null,
-        claims: [claim("a", ["engine", "results"]), claim("b", ["results"])],
-        scenarios: [],
-      },
+      [claim("a", ["engine", "results"]), claim("b", ["results"])],
       sources,
     );
     const byId = Object.fromEntries(idx.ordered.map((e) => [e.source.source_id, e.citedBy]));
@@ -44,7 +36,7 @@ describe("buildEvidenceIndex", () => {
 
   it("counts a source cited twice in one claim only once", () => {
     const idx = buildEvidenceIndex(
-      { verdict: null, claims: [claim("a", ["engine", "engine"])], scenarios: [] },
+      [claim("a", ["engine", "engine"])],
       sources,
     );
     expect(idx.ordered).toHaveLength(1);
@@ -53,7 +45,7 @@ describe("buildEvidenceIndex", () => {
 
   it("skips source ids the envelope does not know", () => {
     const idx = buildEvidenceIndex(
-      { verdict: null, claims: [claim("a", ["ghost", "engine"])], scenarios: [] },
+      [claim("a", ["ghost", "engine"])],
       sources,
     );
     expect(idx.ordered.map((e) => e.source.source_id)).toEqual(["engine"]);

@@ -50,11 +50,13 @@ async function openRead(page: import("@playwright/test").Page, theme = "dark") {
   await page.locator(".ai-result").waitFor();
 }
 
-test("done state: verdict, story, signals, and labeled metrics", async ({ page }) => {
+test("a sample read keeps the story, signals and metrics without issuing an engine verdict", async ({ page }) => {
   await openRead(page);
 
-  // Verdict hero present.
-  await expect(page.locator(".ai-verdict")).toBeVisible();
+  // The sample has a narrated verdict but no connected engine.
+  await expect(page.locator("#match-verdict-call")).toHaveText("No verdict issued");
+  await expect(page.locator(".ai-verdict")).toHaveCount(0);
+  await expect(page.locator(".ai-result")).not.toContainText("The council makes the home side clear favourites");
   await expect(page.getByRole("heading", { name: "The match story" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Key signals" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "What could happen" })).toBeVisible();
