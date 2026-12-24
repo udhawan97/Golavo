@@ -58,7 +58,7 @@
       "upstream_ref": "a5dd38b3bcbe3aa2477cf400f569264253d51431"
     },
     {
-      "manifest_sha256": "d4859ebcfa6336de3384de2f3e1b27122f8960ccffcf20cb86a081fffd340f6b",
+      "manifest_sha256": "3c2d5f0e0915ac29ae6ee2d3f01d679dc6caead2fd07ca59b6c12160eae56f0f",
       "pack": "packs/openfootball-eng-pl",
       "retrieved_at_utc": "2026-07-11T02:36:12Z",
       "source_id": "openfootball-football-json",

@@ -1,8 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec: freeze the Golavo FastAPI sidecar into one binary.
+"""Freeze the Golavo FastAPI sidecar for the Tauri desktop app.
 
-Onefile, so the result can be a Tauri ``externalBin`` — a single executable
-named ``golavo-sidecar-<target-triple>``. It bundles the read-only resources the
+Tauri stages the executable as ``golavo-sidecar-<target-triple>``. On macOS the
+signed app also carries the runtime. Other platforms keep the one-file build.
+Both layouts bundle the read-only resources the
 server reads at runtime (the ForecastArtifact JSON schema and the vendored
 evaluation summaries), preserving their repo-relative layout so
 ``golavo_core.resources`` resolves them under ``sys._MEIPASS`` when frozen.
@@ -14,6 +15,7 @@ Build (from the repo root):
 
 import glob
 import os
+import sys
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
@@ -230,12 +232,13 @@ a = Analysis(
 
 pyz = PYZ(a.pure)
 
+mac_app = sys.platform == "darwin"
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
+    *([] if mac_app else [a.binaries, a.datas]),
     [],
+    exclude_binaries=mac_app,
     name="golavo-sidecar",
     debug=False,
     bootloader_ignore_signals=False,
@@ -246,6 +249,13 @@ exe = EXE(
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
-    codesign_identity=None,
+    codesign_identity=(os.environ.get("APPLE_SIGNING_IDENTITY") or None) if mac_app else None,
     entitlements_file=None,
 )
+
+if mac_app:
+    # Keep native modules at stable paths instead of extracting them into a new
+    # directory for every launch. BUNDLE sorts code and data into their signed
+    # locations and creates the relative links used by the frozen importer.
+    runtime = COLLECT(exe, a.binaries, a.datas, name="golavo-sidecar")
+    app = BUNDLE(runtime, name="golavo-sidecar.app", bundle_identifier="com.golavo.app.sidecar")

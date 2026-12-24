@@ -18,7 +18,9 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ID = "openligadb"
 LICENSE_ID = "ODbL-1.0"
-FORBIDDEN_TEXT = ("openligadb", "odbl-1.0", "sportmonks-v3", "sportmonks")
+MARKET_IDS = ("polymarket", "kalshi")
+MARKET_MODULE = "server/golavo_server/market_comparison.py"
+FORBIDDEN_TEXT = ("openligadb", "odbl-1.0", "sportmonks-v3", "sportmonks", *MARKET_IDS)
 ODBL_MODULES = (
     "server/golavo_server/openligadb_source.py",
     "server/golavo_server/openligadb_state.py",
@@ -128,11 +130,18 @@ def validate_registries(root: Path = REPO_ROOT) -> None:
         or registry_shortcuts != _source_shortcuts(root)
     ):
         raise ValueError("OpenLigaDB registry entry weakens the ODbL boundary")
+    for provider_id in MARKET_IDS:
+        entries = [row for row in registry["sources"] if row.get("source_id") == provider_id]
+        if (len(entries) != 1 or entries[0]["classification"] != "per-user-context"
+                or entries[0]["license"] != "PROPRIETARY-USER-AGREEMENT"):
+            raise ValueError(f"{provider_id} must stay isolated as user context")
     for relative in ("packs/snapshots.json", "packs/enrichment.json", "packs/isolated.json"):
         path = root / relative
         if not path.is_file():
             continue
         payload = _load(path)
+        if any(item.get("source_id") in MARKET_IDS for item in payload.get("snapshots", [])):
+            raise ValueError(f"{relative}: market data must not be vendored")
         if any(item.get("source_id") == SOURCE_ID for item in payload.get("snapshots", [])):
             raise ValueError(f"{relative}: OpenLigaDB response bytes must not be vendored")
         if any(
@@ -260,6 +269,8 @@ def validate_forbidden_sinks(root: Path = REPO_ROOT) -> None:
             marker = _forbidden_source_marker(path)
             if marker is not None:
                 label = "Sportmonks" if "sportmonks" in marker else "ODbL"
+                if marker in MARKET_IDS:
+                    label = "restricted market"
                 raise ValueError(
                     f"{path.relative_to(root)} contains a {label} source marker"
                 )
@@ -270,6 +281,7 @@ def validate_forbidden_sinks(root: Path = REPO_ROOT) -> None:
             if built.get("license") != "CC0-1.0" or built.get("source_id") in {
                 SOURCE_ID,
                 SPORTMONKS_SOURCE_ID,
+                *MARKET_IDS,
             }:
                 raise ValueError("match index metadata contains a non-CC0 source")
 
@@ -293,6 +305,8 @@ def validate_import_boundaries(root: Path = REPO_ROOT) -> None:
             raise ValueError(f"{path.relative_to(root)} references the ODbL adapter")
         if SPORTMONKS_SOURCE_ID in text or "sportmonks" in text:
             raise ValueError(f"{path.relative_to(root)} references the Sportmonks adapter")
+        if "market_comparison" in text or any(marker in text for marker in MARKET_IDS):
+            raise ValueError(f"{path.relative_to(root)} references market comparisons")
     for relative in ODBL_MODULES:
         path = root / relative
         if not path.is_file():
@@ -322,6 +336,17 @@ def validate_import_boundaries(root: Path = REPO_ROOT) -> None:
             raise ValueError(
                 f"{SPORTMONKS_MODULE} references forbidden sink marker {marker!r}"
             )
+    # Only the stateless team-name normalizer is shared with the engine.
+    for imported in _imports(root / MARKET_MODULE):
+        if imported in {
+            "golavo_core.ingest.openfootball",
+            "golavo_core.ingest.openfootball.canonical_team",
+        }:
+            continue
+        if any(
+            imported == name or imported.startswith(name + ".") for name in FORBIDDEN_ODBL_IMPORTS
+        ):
+            raise ValueError(f"{MARKET_MODULE} imports forbidden sink {imported}")
     for relative in FORBIDDEN_SINK_MODULES:
         path = root / relative
         if not path.is_file():
@@ -329,6 +354,8 @@ def validate_import_boundaries(root: Path = REPO_ROOT) -> None:
         imports = _imports(path)
         if any(name.startswith("golavo_server.openligadb") for name in imports):
             raise ValueError(f"{relative} imports the ODbL runtime adapter")
+        if any(name.startswith("golavo_server.market_comparison") for name in imports):
+            raise ValueError(f"{relative} imports the market comparison adapter")
         if any(name.startswith("golavo_server.sportmonks") for name in imports):
             raise ValueError(f"{relative} imports the Sportmonks runtime adapter")
         text = path.read_text(encoding="utf-8").casefold()
@@ -393,7 +420,7 @@ def main() -> None:
         validate_package_tree(args.package_root)
     print(
         "structured license isolation: OK "
-        "(ODbL/Sportmonks data cannot enter CC0/model sinks)"
+        "(ODbL/market/Sportmonks data cannot enter CC0/model sinks)"
     )
 
 

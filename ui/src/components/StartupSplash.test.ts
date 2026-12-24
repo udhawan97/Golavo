@@ -17,14 +17,17 @@ describe("StartupSplash", () => {
     expect(html).toContain("Engine");
     expect(html).toContain("Match data");
     expect(html).toContain("Ready");
-    expect(html).toContain("One-time setup");
+    expect(html).toContain("Engine startup");
+    expect(html).not.toContain("One-time setup");
   });
 
   it("keeps desktop stage detail concise and truthful", () => {
-    expect(startupCopyFor("extracting", true, null).detail).toBe("Unpacking the local engine");
-    expect(startupCopyFor("index", true, 75_432).detail).toBe(
-      "Seating 75,432 matches in the library",
-    );
+    expect(startupCopyFor("extracting", true, null)).toEqual({
+      detail: "Starting the local engine",
+      announce: "Starting Golavo. Waiting for the local engine.",
+    });
+    expect(startupCopyFor("index", true, null).detail).toBe("Loading the match library");
+    expect(startupCopyFor("index", true, 75_432).detail).toBe("Loading 75,432 matches");
     expect(startupCopyFor("extracting", false, null).detail).toBe(
       "Connecting to the local server",
     );

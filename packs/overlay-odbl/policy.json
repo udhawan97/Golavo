@@ -19,7 +19,7 @@
       "/getlastchangedate/{leagueShortcut}/{season}/{groupOrderId}",
       "/getmatchdata/{leagueShortcut}/{season}/{groupOrderId}"
     ],
-    "competition_shortcuts": ["bl1", "bl2", "bl3", "dfb", "ffb1"]
+    "competition_shortcuts": ["bl1", "bl2", "bl3", "dfb", "ffb1", "pl"]
   },
   "allowed_uses": ["isolated-display", "source-health", "manual-corroboration-view"],
   "forbidden_sinks": [

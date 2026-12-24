@@ -118,18 +118,19 @@ case "$TARGET" in
 esac
 
 echo "==> [1/4] Freezing sidecar (PyInstaller) for ${TARGET}"
+# Only finished downloads belong in packaging/out, which CI uploads recursively.
+FREEZE_DIR="packaging/build/frozen"
 python -m PyInstaller --clean --noconfirm packaging/golavo-sidecar.spec \
-  --distpath packaging/out --workpath packaging/build
-SIDECAR_SRC="packaging/out/golavo-sidecar${EXT}"
+  --distpath "$FREEZE_DIR" --workpath packaging/build
+SIDECAR_SRC="$FREEZE_DIR/golavo-sidecar${EXT}"
+if [[ "$TARGET" == *apple-darwin* ]]; then
+  SIDECAR_SRC="$FREEZE_DIR/golavo-sidecar.app/Contents/MacOS/golavo-sidecar"
+fi
 SIDECAR_DST="desktop/src-tauri/binaries/golavo-sidecar-${TARGET}${EXT}"
 mkdir -p desktop/src-tauri/binaries
 cp "$SIDECAR_SRC" "$SIDECAR_DST"
 chmod +x "$SIDECAR_DST" || true
 echo "    sidecar -> ${SIDECAR_DST}"
-# The frozen executable is an internal app resource, not a standalone release
-# download. Keep only the target-named copy staged for Tauri so upload-artifact
-# cannot leak the raw 80+ MB sidecar into the public release.
-rm -f "$SIDECAR_SRC"
 
 echo "==> [2/4] Building UI"
 npm --prefix ui ci
@@ -144,8 +145,7 @@ if [ "$ADHOC_MACOS" -eq 1 ]; then
   # Rust's linker adds only an executable-level ad-hoc signature. An unsigned
   # .app needs an outer ad-hoc signature too so Info.plist, resources and the
   # sidecar are sealed and `codesign --verify --deep --strict` succeeds. The
-  # overlay also disables hardened runtime: PyInstaller one-file sidecars load
-  # extracted third-party dylibs whose signatures cannot satisfy hardened
+  # overlay also disables hardened runtime: ad-hoc dylibs cannot satisfy hardened
   # library validation under an ad-hoc Team ID. Real Developer ID builds skip
   # this overlay and continue to use Tauri's hardened-runtime default.
   BUILD_ARGS+=(--config src-tauri/tauri.adhoc.conf.json)
@@ -181,27 +181,33 @@ fi
 # Tauri re-signs bundled external binaries after the standalone PyInstaller
 # smoke job has run. Verify the final macOS bundle itself: a signature can be
 # structurally valid yet fail at launch if hardened library validation rejects
-# PyInstaller's extracted dylibs. `--version` exercises the frozen Python
-# runtime without mutating user data or starting the server.
+# the bundled libraries. Test the assembled app after Tauri has copied the
+# runtime and its relative links, with an isolated ledger for the API probes.
 BUNDLE_DIR="desktop/src-tauri/target/${TARGET}/release/bundle"
 [ -d "$BUNDLE_DIR" ] || BUNDLE_DIR="desktop/src-tauri/target/release/bundle"
 if [[ "$TARGET" == *apple-darwin* ]]; then
   APP_BUNDLE="$BUNDLE_DIR/macos/Golavo.app"
   codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
   "$APP_BUNDLE/Contents/MacOS/golavo-sidecar" --version
+  (
+    profile="$(mktemp -d "${TMPDIR:-/tmp}/golavo-smoke.XXXXXXXX")"
+    trap 'rm -rf -- "$profile"' EXIT
+    GOLAVO_DATA_DIR="$profile/ledger" GOLAVO_NO_RESEARCH=1 \
+      "$APP_BUNDLE/Contents/MacOS/golavo-sidecar" --smoke
+  )
 fi
 
 echo "==> [4/4] Collecting artifacts + checksums"
 OUT="packaging/out"
 # Tauri may namespace the bundle dir by target; handle both layouts.
 mkdir -p "$OUT"
-# Copy only the installer/update artifacts (NOT the raw ~73MB sidecar that
-# PyInstaller left in $OUT — it is already staged under desktop/.../binaries/).
+# Pack manifest signatures inside a Mac app are private to that application.
+# Only installer and updater artifacts should enter the flat release directory.
 COLLECTED=()
 while IFS= read -r -d '' artifact; do
   cp "$artifact" "$OUT/"
   COLLECTED+=("$(basename "$artifact")")
-done < <(find "$BUNDLE_DIR" -type f \
+done < <(find "$BUNDLE_DIR" -type d -name '*.app' -prune -o -type f \
   \( -name '*.dmg' -o -name '*.app.tar.gz' -o -name '*.msi' -o -name '*.exe' \
      -o -name '*.sig' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.nsis.zip' \) \
   ! -name 'rw.*' -print0 2>/dev/null)

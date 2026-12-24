@@ -1,94 +1,94 @@
 date,home_team,away_team,identity_source_id,result_source_id,kickoff_source_id,venue_source_id,training_source_id,upstream_fixture_key,training_eligible
-2026-08-21,Arsenal,Coventry City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:1:arsenal-coventry city,false
-2026-08-22,Hull City,Manchester United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:1:hull city-manchester united,false
-2026-08-22,Ipswich Town,Sunderland,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:1:ipswich town-sunderland,false
-2026-08-22,Nottingham Forest,Leeds United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:1:nottingham forest-leeds united,false
-2026-08-22,Everton,Crystal Palace,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:1:everton-crystal palace,false
-2026-08-22,Brentford,Tottenham Hotspur,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:1:brentford-tottenham hotspur,false
-2026-08-23,Manchester City,Bournemouth,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:1:manchester city-bournemouth,false
-2026-08-23,Brighton & Hove Albion,Aston Villa,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:1:brighton & hove albion-aston villa,false
-2026-08-23,Newcastle United,Liverpool,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:1:newcastle united-liverpool,false
-2026-08-24,Fulham,Chelsea,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:1:fulham-chelsea,false
-2026-08-29,Liverpool,Nottingham Forest,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:2:liverpool-nottingham forest,false
-2026-08-29,Manchester United,Ipswich Town,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:2:manchester united-ipswich town,false
-2026-08-29,Sunderland,Fulham,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:2:sunderland-fulham,false
-2026-08-29,Crystal Palace,Manchester City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:2:crystal palace-manchester city,false
-2026-08-29,Chelsea,Brighton & Hove Albion,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:2:chelsea-brighton & hove albion,false
-2026-08-29,Aston Villa,Arsenal,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:2:aston villa-arsenal,false
-2026-08-29,Tottenham Hotspur,Newcastle United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:2:tottenham hotspur-newcastle united,false
-2026-08-29,Leeds United,Brentford,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:2:leeds united-brentford,false
-2026-08-29,Bournemouth,Everton,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:2:bournemouth-everton,false
-2026-08-29,Coventry City,Hull City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:2:coventry city-hull city,false
-2026-09-05,Nottingham Forest,Tottenham Hotspur,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:3:nottingham forest-tottenham hotspur,false
-2026-09-05,Manchester City,Coventry City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:3:manchester city-coventry city,false
-2026-09-05,Brighton & Hove Albion,Leeds United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:3:brighton & hove albion-leeds united,false
-2026-09-05,Brentford,Sunderland,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:3:brentford-sunderland,false
-2026-09-05,Ipswich Town,Liverpool,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:3:ipswich town-liverpool,false
-2026-09-05,Everton,Manchester United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:3:everton-manchester united,false
-2026-09-05,Fulham,Crystal Palace,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:3:fulham-crystal palace,false
-2026-09-05,Hull City,Aston Villa,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:3:hull city-aston villa,false
-2026-09-05,Arsenal,Chelsea,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:3:arsenal-chelsea,false
-2026-09-05,Newcastle United,Bournemouth,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:3:newcastle united-bournemouth,false
-2026-09-12,Crystal Palace,Ipswich Town,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:4:crystal palace-ipswich town,false
-2026-09-12,Liverpool,Fulham,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:4:liverpool-fulham,false
-2026-09-12,Aston Villa,Nottingham Forest,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:4:aston villa-nottingham forest,false
-2026-09-12,Tottenham Hotspur,Everton,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:4:tottenham hotspur-everton,false
-2026-09-12,Bournemouth,Brentford,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:4:bournemouth-brentford,false
-2026-09-12,Sunderland,Arsenal,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:4:sunderland-arsenal,false
-2026-09-12,Coventry City,Brighton & Hove Albion,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:4:coventry city-brighton & hove albion,false
-2026-09-12,Leeds United,Newcastle United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:4:leeds united-newcastle united,false
-2026-09-12,Manchester United,Manchester City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:4:manchester united-manchester city,false
-2026-09-12,Chelsea,Hull City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:4:chelsea-hull city,false
-2026-09-19,Bournemouth,Liverpool,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:5:bournemouth-liverpool,false
-2026-09-19,Fulham,Manchester United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:5:fulham-manchester united,false
-2026-09-19,Everton,Ipswich Town,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:5:everton-ipswich town,false
-2026-09-19,Leeds United,Crystal Palace,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:5:leeds united-crystal palace,false
-2026-09-19,Brighton & Hove Albion,Arsenal,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:5:brighton & hove albion-arsenal,false
-2026-09-19,Tottenham Hotspur,Aston Villa,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:5:tottenham hotspur-aston villa,false
-2026-09-19,Newcastle United,Hull City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:5:newcastle united-hull city,false
-2026-09-19,Nottingham Forest,Coventry City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:5:nottingham forest-coventry city,false
-2026-09-19,Manchester City,Sunderland,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:5:manchester city-sunderland,false
-2026-09-19,Brentford,Chelsea,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:5:brentford-chelsea,false
-2026-10-10,Sunderland,Brighton & Hove Albion,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:6:sunderland-brighton & hove albion,false
-2026-10-10,Arsenal,Leeds United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:6:arsenal-leeds united,false
-2026-10-10,Hull City,Everton,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:6:hull city-everton,false
-2026-10-10,Chelsea,Bournemouth,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:6:chelsea-bournemouth,false
-2026-10-10,Crystal Palace,Nottingham Forest,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:6:crystal palace-nottingham forest,false
-2026-10-10,Coventry City,Newcastle United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:6:coventry city-newcastle united,false
-2026-10-10,Liverpool,Manchester City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:6:liverpool-manchester city,false
-2026-10-10,Ipswich Town,Fulham,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:6:ipswich town-fulham,false
-2026-10-10,Manchester United,Tottenham Hotspur,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:6:manchester united-tottenham hotspur,false
-2026-10-10,Aston Villa,Brentford,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:6:aston villa-brentford,false
-2026-10-17,Fulham,Hull City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:fulham-hull city,false
+2026-08-21,Arsenal,Coventry City,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:1:arsenal-coventry city,true
+2026-08-22,Hull City,Manchester United,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:1:hull city-manchester united,true
+2026-08-22,Ipswich Town,Sunderland,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:1:ipswich town-sunderland,true
+2026-08-22,Nottingham Forest,Leeds United,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:1:nottingham forest-leeds united,true
+2026-08-22,Everton,Crystal Palace,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:1:everton-crystal palace,true
+2026-08-22,Brentford,Tottenham Hotspur,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:1:brentford-tottenham hotspur,true
+2026-08-23,Manchester City,Bournemouth,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:1:manchester city-bournemouth,true
+2026-08-23,Brighton & Hove Albion,Aston Villa,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:1:brighton & hove albion-aston villa,true
+2026-08-23,Newcastle United,Liverpool,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:1:newcastle united-liverpool,true
+2026-08-24,Fulham,Chelsea,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:1:fulham-chelsea,true
+2026-08-28,Crystal Palace,Manchester City,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:2:crystal palace-manchester city,true
+2026-08-29,Liverpool,Nottingham Forest,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:2:liverpool-nottingham forest,true
+2026-08-29,Bournemouth,Everton,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:2:bournemouth-everton,true
+2026-08-29,Coventry City,Hull City,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:2:coventry city-hull city,true
+2026-08-29,Tottenham Hotspur,Newcastle United,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:2:tottenham hotspur-newcastle united,true
+2026-08-30,Sunderland,Fulham,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:2:sunderland-fulham,true
+2026-08-30,Chelsea,Brighton & Hove Albion,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:2:chelsea-brighton & hove albion,true
+2026-08-30,Leeds United,Brentford,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:2:leeds united-brentford,true
+2026-08-30,Manchester United,Ipswich Town,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:2:manchester united-ipswich town,true
+2026-08-31,Aston Villa,Arsenal,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:2:aston villa-arsenal,true
+2026-09-04,Ipswich Town,Liverpool,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:3:ipswich town-liverpool,true
+2026-09-05,Newcastle United,Bournemouth,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:3:newcastle united-bournemouth,true
+2026-09-05,Nottingham Forest,Tottenham Hotspur,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:3:nottingham forest-tottenham hotspur,true
+2026-09-05,Manchester City,Coventry City,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:3:manchester city-coventry city,true
+2026-09-05,Brighton & Hove Albion,Leeds United,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:3:brighton & hove albion-leeds united,true
+2026-09-05,Brentford,Sunderland,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:3:brentford-sunderland,true
+2026-09-05,Fulham,Crystal Palace,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:3:fulham-crystal palace,true
+2026-09-05,Hull City,Aston Villa,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:3:hull city-aston villa,true
+2026-09-06,Everton,Manchester United,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:3:everton-manchester united,true
+2026-09-06,Arsenal,Chelsea,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:3:arsenal-chelsea,true
+2026-09-12,Crystal Palace,Ipswich Town,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:4:crystal palace-ipswich town,true
+2026-09-12,Liverpool,Fulham,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:4:liverpool-fulham,true
+2026-09-12,Aston Villa,Nottingham Forest,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:4:aston villa-nottingham forest,true
+2026-09-12,Bournemouth,Brentford,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:4:bournemouth-brentford,true
+2026-09-12,Chelsea,Hull City,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:4:chelsea-hull city,true
+2026-09-12,Tottenham Hotspur,Everton,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:4:tottenham hotspur-everton,true
+2026-09-12,Sunderland,Arsenal,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:4:sunderland-arsenal,true
+2026-09-13,Coventry City,Brighton & Hove Albion,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:4:coventry city-brighton & hove albion,true
+2026-09-13,Manchester United,Manchester City,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:4:manchester united-manchester city,true
+2026-09-14,Leeds United,Newcastle United,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:4:leeds united-newcastle united,true
+2026-09-18,Brentford,Chelsea,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:5:brentford-chelsea,true
+2026-09-19,Tottenham Hotspur,Aston Villa,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:5:tottenham hotspur-aston villa,true
+2026-09-19,Everton,Ipswich Town,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:5:everton-ipswich town,true
+2026-09-19,Brighton & Hove Albion,Arsenal,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:5:brighton & hove albion-arsenal,true
+2026-09-19,Newcastle United,Hull City,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:5:newcastle united-hull city,true
+2026-09-19,Nottingham Forest,Coventry City,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:5:nottingham forest-coventry city,true
+2026-09-20,Bournemouth,Liverpool,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:5:bournemouth-liverpool,true
+2026-09-20,Leeds United,Crystal Palace,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:5:leeds united-crystal palace,true
+2026-09-20,Manchester City,Sunderland,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:5:manchester city-sunderland,true
+2026-09-20,Fulham,Manchester United,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:5:fulham-manchester united,true
+2026-10-10,Arsenal,Leeds United,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:6:arsenal-leeds united,true
+2026-10-10,Sunderland,Brighton & Hove Albion,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:6:sunderland-brighton & hove albion,true
+2026-10-10,Chelsea,Bournemouth,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:6:chelsea-bournemouth,true
+2026-10-10,Ipswich Town,Fulham,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:6:ipswich town-fulham,true
+2026-10-10,Aston Villa,Brentford,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:6:aston villa-brentford,true
+2026-10-10,Manchester United,Tottenham Hotspur,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:6:manchester united-tottenham hotspur,true
+2026-10-11,Hull City,Everton,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:6:hull city-everton,true
+2026-10-11,Crystal Palace,Nottingham Forest,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:6:crystal palace-nottingham forest,true
+2026-10-11,Liverpool,Manchester City,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:6:liverpool-manchester city,true
+2026-10-12,Coventry City,Newcastle United,openfootball-england,openfootball-england,openfootball-england,,openfootball-england,openfootball-england:2026-27:6:coventry city-newcastle united,true
 2026-10-17,Everton,Chelsea,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:everton-chelsea,false
-2026-10-17,Bournemouth,Sunderland,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:bournemouth-sunderland,false
-2026-10-17,Leeds United,Manchester United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:leeds united-manchester united,false
-2026-10-17,Tottenham Hotspur,Coventry City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:tottenham hotspur-coventry city,false
-2026-10-17,Newcastle United,Aston Villa,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:newcastle united-aston villa,false
-2026-10-17,Nottingham Forest,Arsenal,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:nottingham forest-arsenal,false
-2026-10-17,Brighton & Hove Albion,Crystal Palace,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:brighton & hove albion-crystal palace,false
+2026-10-17,Fulham,Hull City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:fulham-hull city,false
 2026-10-17,Manchester City,Ipswich Town,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:manchester city-ipswich town,false
 2026-10-17,Brentford,Liverpool,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:brentford-liverpool,false
-2026-10-24,Liverpool,Brighton & Hove Albion,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:liverpool-brighton & hove albion,false
-2026-10-24,Crystal Palace,Newcastle United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:crystal palace-newcastle united,false
+2026-10-17,Newcastle United,Aston Villa,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:newcastle united-aston villa,false
+2026-10-18,Bournemouth,Sunderland,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:bournemouth-sunderland,false
+2026-10-18,Leeds United,Manchester United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:leeds united-manchester united,false
+2026-10-18,Brighton & Hove Albion,Crystal Palace,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:brighton & hove albion-crystal palace,false
+2026-10-18,Nottingham Forest,Arsenal,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:nottingham forest-arsenal,false
+2026-10-19,Tottenham Hotspur,Coventry City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:7:tottenham hotspur-coventry city,false
+2026-10-23,Ipswich Town,Nottingham Forest,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:ipswich town-nottingham forest,false
 2026-10-24,Aston Villa,Manchester City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:aston villa-manchester city,false
-2026-10-24,Manchester United,Bournemouth,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:manchester united-bournemouth,false
 2026-10-24,Arsenal,Everton,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:arsenal-everton,false
-2026-10-24,Chelsea,Tottenham Hotspur,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:chelsea-tottenham hotspur,false
 2026-10-24,Coventry City,Fulham,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:coventry city-fulham,false
-2026-10-24,Hull City,Brentford,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:hull city-brentford,false
-2026-10-24,Ipswich Town,Nottingham Forest,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:ipswich town-nottingham forest,false
-2026-10-24,Sunderland,Leeds United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:sunderland-leeds united,false
-2026-10-31,Newcastle United,Everton,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:newcastle united-everton,false
+2026-10-24,Chelsea,Tottenham Hotspur,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:chelsea-tottenham hotspur,false
+2026-10-25,Liverpool,Brighton & Hove Albion,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:liverpool-brighton & hove albion,false
+2026-10-25,Crystal Palace,Newcastle United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:crystal palace-newcastle united,false
+2026-10-25,Manchester United,Bournemouth,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:manchester united-bournemouth,false
+2026-10-25,Hull City,Brentford,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:hull city-brentford,false
+2026-10-25,Sunderland,Leeds United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:8:sunderland-leeds united,false
+2026-10-31,Chelsea,Manchester United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:chelsea-manchester united,false
 2026-10-31,Manchester City,Brighton & Hove Albion,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:manchester city-brighton & hove albion,false
 2026-10-31,Bournemouth,Leeds United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:bournemouth-leeds united,false
 2026-10-31,Coventry City,Sunderland,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:coventry city-sunderland,false
-2026-10-31,Chelsea,Manchester United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:chelsea-manchester united,false
-2026-10-31,Tottenham Hotspur,Crystal Palace,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:tottenham hotspur-crystal palace,false
-2026-10-31,Aston Villa,Fulham,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:aston villa-fulham,false
 2026-10-31,Hull City,Ipswich Town,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:hull city-ipswich town,false
 2026-10-31,Brentford,Nottingham Forest,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:brentford-nottingham forest,false
-2026-10-31,Liverpool,Arsenal,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:liverpool-arsenal,false
+2026-10-31,Tottenham Hotspur,Crystal Palace,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:tottenham hotspur-crystal palace,false
+2026-10-31,Aston Villa,Fulham,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:aston villa-fulham,false
+2026-11-01,Liverpool,Arsenal,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:liverpool-arsenal,false
+2026-11-02,Newcastle United,Everton,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:9:newcastle united-everton,false
 2026-11-07,Arsenal,Hull City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:10:arsenal-hull city,false
 2026-11-07,Nottingham Forest,Manchester City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:10:nottingham forest-manchester city,false
 2026-11-07,Leeds United,Tottenham Hotspur,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:10:leeds united-tottenham hotspur,false
@@ -160,45 +160,45 @@ date,home_team,away_team,identity_source_id,result_source_id,kickoff_source_id,v
 2026-12-19,Liverpool,Tottenham Hotspur,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:16:liverpool-tottenham hotspur,false
 2026-12-19,Chelsea,Aston Villa,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:16:chelsea-aston villa,false
 2026-12-26,Aston Villa,Leeds United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:aston villa-leeds united,false
-2026-12-26,Manchester United,Nottingham Forest,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:manchester united-nottingham forest,false
-2026-12-26,Crystal Palace,Arsenal,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:crystal palace-arsenal,false
 2026-12-26,Everton,Sunderland,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:everton-sunderland,false
-2026-12-26,Coventry City,Chelsea,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:coventry city-chelsea,false
-2026-12-26,Newcastle United,Manchester City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:newcastle united-manchester city,false
 2026-12-26,Fulham,Brighton & Hove Albion,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:fulham-brighton & hove albion,false
 2026-12-26,Tottenham Hotspur,Bournemouth,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:tottenham hotspur-bournemouth,false
-2026-12-26,Hull City,Liverpool,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:hull city-liverpool,false
 2026-12-26,Ipswich Town,Brentford,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:ipswich town-brentford,false
+2026-12-26,Hull City,Liverpool,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:hull city-liverpool,false
+2026-12-26,Newcastle United,Manchester City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:newcastle united-manchester city,false
+2026-12-27,Coventry City,Chelsea,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:coventry city-chelsea,false
+2026-12-27,Manchester United,Nottingham Forest,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:manchester united-nottingham forest,false
+2026-12-27,Crystal Palace,Arsenal,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:17:crystal palace-arsenal,false
+2026-12-29,Hull City,Leeds United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:hull city-leeds united,false
+2026-12-29,Tottenham Hotspur,Brighton & Hove Albion,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:tottenham hotspur-brighton & hove albion,false
+2026-12-29,Everton,Manchester City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:everton-manchester city,false
 2026-12-30,Fulham,Arsenal,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:fulham-arsenal,false
 2026-12-30,Coventry City,Brentford,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:coventry city-brentford,false
-2026-12-30,Aston Villa,Liverpool,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:aston villa-liverpool,false
 2026-12-30,Newcastle United,Nottingham Forest,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:newcastle united-nottingham forest,false
-2026-12-30,Hull City,Leeds United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:hull city-leeds united,false
 2026-12-30,Manchester United,Sunderland,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:manchester united-sunderland,false
-2026-12-30,Ipswich Town,Chelsea,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:ipswich town-chelsea,false
-2026-12-30,Tottenham Hotspur,Brighton & Hove Albion,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:tottenham hotspur-brighton & hove albion,false
-2026-12-30,Everton,Manchester City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:everton-manchester city,false
 2026-12-30,Crystal Palace,Bournemouth,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:crystal palace-bournemouth,false
-2027-01-02,Bournemouth,Aston Villa,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:bournemouth-aston villa,false
+2026-12-30,Aston Villa,Liverpool,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:aston villa-liverpool,false
+2026-12-30,Ipswich Town,Chelsea,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:18:ipswich town-chelsea,false
+2027-01-01,Leeds United,Everton,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:leeds united-everton,false
+2027-01-02,Brighton & Hove Albion,Manchester United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:brighton & hove albion-manchester united,false
 2027-01-02,Brentford,Crystal Palace,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:brentford-crystal palace,false
-2027-01-02,Leeds United,Everton,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:leeds united-everton,false
 2027-01-02,Arsenal,Ipswich Town,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:arsenal-ipswich town,false
 2027-01-02,Sunderland,Hull City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:sunderland-hull city,false
 2027-01-02,Liverpool,Coventry City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:liverpool-coventry city,false
-2027-01-02,Chelsea,Newcastle United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:chelsea-newcastle united,false
 2027-01-02,Nottingham Forest,Fulham,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:nottingham forest-fulham,false
-2027-01-02,Brighton & Hove Albion,Manchester United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:brighton & hove albion-manchester united,false
-2027-01-02,Manchester City,Tottenham Hotspur,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:manchester city-tottenham hotspur,false
-2027-01-06,Arsenal,Brentford,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:arsenal-brentford,false
-2027-01-06,Leeds United,Manchester City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:leeds united-manchester city,false
-2027-01-06,Manchester United,Newcastle United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:manchester united-newcastle united,false
-2027-01-06,Brighton & Hove Albion,Bournemouth,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:brighton & hove albion-bournemouth,false
-2027-01-06,Nottingham Forest,Hull City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:nottingham forest-hull city,false
+2027-01-02,Bournemouth,Aston Villa,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:bournemouth-aston villa,false
+2027-01-03,Chelsea,Newcastle United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:chelsea-newcastle united,false
+2027-01-03,Manchester City,Tottenham Hotspur,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:19:manchester city-tottenham hotspur,false
+2027-01-05,Arsenal,Brentford,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:arsenal-brentford,false
+2027-01-05,Brighton & Hove Albion,Bournemouth,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:brighton & hove albion-bournemouth,false
+2027-01-05,Nottingham Forest,Hull City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:nottingham forest-hull city,false
+2027-01-05,Everton,Aston Villa,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:everton-aston villa,false
+2027-01-05,Sunderland,Liverpool,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:sunderland-liverpool,false
 2027-01-06,Fulham,Tottenham Hotspur,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:fulham-tottenham hotspur,false
-2027-01-06,Everton,Aston Villa,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:everton-aston villa,false
-2027-01-06,Sunderland,Liverpool,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:sunderland-liverpool,false
 2027-01-06,Crystal Palace,Chelsea,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:crystal palace-chelsea,false
 2027-01-06,Ipswich Town,Coventry City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:ipswich town-coventry city,false
+2027-01-06,Leeds United,Manchester City,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:leeds united-manchester city,false
+2027-01-07,Manchester United,Newcastle United,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:20:manchester united-newcastle united,false
 2027-01-16,Bournemouth,Ipswich Town,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:21:bournemouth-ipswich town,false
 2027-01-16,Manchester City,Nottingham Forest,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:21:manchester city-nottingham forest,false
 2027-01-16,Chelsea,Sunderland,openfootball-england,,openfootball-england,,,openfootball-england:2026-27:21:chelsea-sunderland,false

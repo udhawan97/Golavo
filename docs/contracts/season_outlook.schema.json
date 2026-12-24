@@ -28,7 +28,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "0.3.0"
+      "const": "0.4.0"
     },
     "status": {
       "enum": [
@@ -151,6 +151,12 @@
         "away_team": {
           "type": "string",
           "minLength": 1
+        },
+        "gameweek": {
+          "description": "Premier League matchday from the verified OpenFootball England fixture key.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 38
         },
         "importance": {
           "$ref": "#/$defs/fixtureImportance"

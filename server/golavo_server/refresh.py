@@ -487,8 +487,9 @@ def build_domestic_runtime_pack(
     """
     import pandas as pd
     from golavo_core.identity import normalize
-    from golavo_core.ingest.domestictxt import parse_domestic_txt
-    from golavo_core.ingest.openfootball import LEAGUES, load_openfootball_table
+    from golavo_core.ingest import load_matches
+    from golavo_core.ingest.domestictxt import domestic_kickoffs, parse_domestic_txt
+    from golavo_core.ingest.openfootball import LEAGUES
     from golavo_core.ingest.snapshot import validate_pack
     from golavo_core.season_outlook import certify_schedule
 
@@ -547,7 +548,18 @@ def build_domestic_runtime_pack(
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("source_id") != FOOTBALL or manifest.get("competition") != competition:
         raise RefreshError("domestic base pack does not match its league/source identity")
-    replaced = {file_name, "field_provenance.csv"}
+    # The index and seal loader both apply kickoffs.csv after reading the TXT.
+    # Never let a copied overlay restore an old time or time a now-untimed match.
+    start = pd.Timestamp(f"{season[:4]}-07-01")
+    overlay = domestic_kickoffs(frame, league_code=code)
+    kickoff_file = output_dir / "kickoffs.csv"
+    if kickoff_file.exists():
+        old = pd.read_csv(kickoff_file, parse_dates=["date"])
+        history = old.loc[old["date"] < start]
+        if not history.empty:
+            overlay = pd.concat([history, overlay], ignore_index=True)
+    overlay.to_csv(kickoff_file, index=False, lineterminator="\n")
+    replaced = {file_name, "field_provenance.csv", "kickoffs.csv"}
     files = [entry for entry in manifest["files"] if entry.get("name") not in replaced]
     files.extend(
         [
@@ -557,6 +569,7 @@ def build_domestic_runtime_pack(
                 "source_match_count": int(len(frame)),
             },
             _manifest_entry(output_dir / "field_provenance.csv"),
+            _manifest_entry(kickoff_file),
         ]
     )
     manifest["files"] = sorted(files, key=lambda entry: str(entry["name"]))
@@ -574,8 +587,7 @@ def build_domestic_runtime_pack(
     ]
     _write_json(manifest_path, manifest)
     validate_pack(output_dir)
-    loaded = load_openfootball_table(output_dir)
-    start = pd.Timestamp(f"{season[:4]}-07-01")
+    loaded = load_matches(output_dir)
     current = loaded.loc[pd.to_datetime(loaded["date"]) >= start]
     certificate = certify_schedule(current, expected_teams=expected_teams, as_of_utc=as_of_utc)
     capability = (
@@ -764,6 +776,12 @@ def assert_safe_change(
 
     base = pd.read_parquet(base_index_path)
     candidate = pd.read_parquet(candidate_index_path)
+    # A withdrawn score must follow the conflict path before integer conversion.
+    candidate = candidate.copy()
+    candidate["is_complete"] = (
+        candidate["is_complete"].astype("boolean").fillna(False)
+        & candidate[["home_score", "away_score"]].notna().all(axis=1)
+    )
     current = candidate.set_index("match_id", drop=False)
     completed = base[base["is_complete"].astype("boolean").fillna(False)]
     completed_keys = _fixture_keys(completed)
@@ -795,7 +813,7 @@ def assert_safe_change(
                 f"candidate duplicates completed match {match_id}",
                 details=[{"kind": "duplicate_completed", "match_id": match_id}],
             )
-        if (int(row.home_score), int(row.away_score)) != (
+        if not after["is_complete"] or (int(row.home_score), int(row.away_score)) != (
             int(after["home_score"]),
             int(after["away_score"]),
         ):
@@ -886,17 +904,12 @@ def assert_safe_change(
     base_incomplete_ids = set(
         base.loc[~base["is_complete"].astype("boolean").fillna(False), "match_id"].astype(str)
     )
-    base_complete = base.set_index("match_id")["is_complete"].astype("boolean").fillna(False)
-    candidate_complete = (
-        candidate.set_index("match_id")["is_complete"]
-        .astype("boolean")
-        .reindex(base_complete.index)
-        .fillna(False)
-    )
+    # A rescheduled fixture can gain a new match ID before its first result.
+    scored = candidate_keys.loc[candidate["is_complete"]]
     return {
         "added_matches": len(candidate_ids - base_ids),
         "removed_incomplete_matches": len(base_incomplete_ids - candidate_ids),
-        "new_results": int((~base_complete & candidate_complete).sum()),
+        "new_results": len(set(scored) - set(completed_keys)),
     }
 
 
@@ -923,6 +936,7 @@ def write_generation_manifest(
         entry["sha256"] for entry in artifacts if entry["path"] == "index/matches_index.parquet"
     )
     identity = {
+        "domestic_kickoffs_version": 1,
         "source_refs": sorted(
             (str(snapshot["source_id"]), str(snapshot["upstream_ref"]))
             for snapshot in source_snapshots
@@ -941,6 +955,7 @@ def write_generation_manifest(
         "generation_id": generation_id,
         "created_at_utc": created_at_utc,
         "source_snapshots": source_snapshots,
+        "domestic_kickoffs_version": identity["domestic_kickoffs_version"],
         "capabilities": capabilities,
         "change_summary": change_summary,
         "artifacts": artifacts,

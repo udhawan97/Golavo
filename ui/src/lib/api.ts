@@ -207,7 +207,7 @@ export async function fetchForecastSource(): Promise<ForecastSource> {
 export function sourceDescription(source?: ForecastSource): string {
   if (!API_BASE) return "Bundled sample artifacts (no backend connected)";
   if (source === "sample") return "Sample forecasts (your sealed forecasts will replace these)";
-  return IS_DESKTOP ? `Live: bundled sidecar (${API_BASE})` : `Live: ${API_BASE}`;
+  return IS_DESKTOP ? "Golavo’s built-in engine" : `Live: ${API_BASE}`;
 }
 
 export class ContractError extends Error {}
@@ -582,7 +582,13 @@ export async function getJson(path: string): Promise<unknown> {
   if (inflight?.epoch === epoch) return inflight.request;
 
   const request = (async () => {
-    const res = await fetch(`${API_BASE}${path}`, { headers: apiHeaders() });
+    const res = await fetch(`${API_BASE}${path}`, { headers: apiHeaders() }).catch((cause: unknown) => {
+      if (!IS_DESKTOP || !(cause instanceof TypeError)) throw cause;
+      throw new TypeError(
+        "Couldn’t reach the local engine. If this continues, wait for updates to finish and copy unsaved edits before you quit and reopen Golavo.",
+        { cause },
+      );
+    });
     if (!res.ok) throw new Error(`GET ${path} → HTTP ${res.status}`);
     return res.json();
   })();
@@ -1833,14 +1839,17 @@ export async function unfollowMatch(followId: string): Promise<FollowedMatch> {
   return (await res.json()) as FollowedMatch;
 }
 
-export async function reconcileFollows(): Promise<{ event_ids: string[]; reconciled: number }> {
+export async function reconcileFollows(kickoffReminders = false): Promise<{
+  event_ids: string[]; reconciled: number; reminders?: FollowEvent[];
+}> {
   if (!API_BASE) return { event_ids: [], reconciled: 0 };
-  const res = await fetch(`${API_BASE}/api/v1/follows/reconcile`, {
+  const query = kickoffReminders ? "?kickoff_reminders=true" : "";
+  const res = await fetch(`${API_BASE}/api/v1/follows/reconcile${query}`, {
     method: "POST",
     headers: apiHeaders(),
   });
   if (!res.ok) throw new ApiError("Could not reconcile followed matches", res.status);
-  return (await res.json()) as { event_ids: string[]; reconciled: number };
+  return res.json();
 }
 
 export async function fetchFollowSettings(): Promise<FollowSettings> {

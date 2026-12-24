@@ -155,3 +155,24 @@ def test_recent_endpoint_is_unchanged(client) -> None:
     body = client.get("/api/v1/matches/recent").json()
     assert set(body.keys()) == {"schema_version", "upcoming", "recent"}
     assert body["upcoming"][0]["match_id"] == "m_up"
+
+
+def test_exact_kickoffs_expire_but_day_proxies_and_score_gaps_are_distinct() -> None:
+    now = pd.Timestamp("2026-12-26T12:30:00Z")
+    league = "English Premier League"
+    frame = pd.DataFrame([
+        _row(mid, "2026-12-26", league, _CLUB, "club", complete=mid == "played")
+        for mid in ["played", "day", "past", "now", "future"]
+    ])
+    frame["kickoff_precision"] = ["exact", "day", "exact", "exact", "exact"]
+    frame["identity_source_id"] = "openfootball-england"
+    ko = now + pd.to_timedelta([-3600, -45000, -1, 0, 1], unit="s")
+    frame["kickoff_utc"] = ko
+    upcoming = matches._upcoming(frame, frame["kickoff_utc"], now)
+    assert list(frame.loc[upcoming, "match_id"]) == ["day", "future"]
+    assert matches._pl_coverage(frame, now) == {
+        "results": 1,
+        "missing": 2,
+        "latest_result_utc": "2026-12-26T11:30:00Z",
+    }
+    assert matches._pl_coverage(frame.loc[~frame.match_id.isin(["past", "now"])], now) is None

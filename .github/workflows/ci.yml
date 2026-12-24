@@ -210,7 +210,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e core -e server pyinstaller
-      - name: Freeze the sidecar (PyInstaller onefile)
+      - name: Freeze the platform sidecar (PyInstaller)
         shell: bash
         run: |
           python -m PyInstaller --clean --noconfirm packaging/golavo-sidecar.spec \
@@ -218,7 +218,13 @@ jobs:
       - name: Smoke test the frozen bundle (must exit 0)
         shell: bash
         run: |
-          BIN="packaging/out/golavo-sidecar"
-          [ -f "$BIN.exe" ] && BIN="$BIN.exe"
+          if [ "$RUNNER_OS" = macOS ]; then
+            APP="packaging/out/golavo-sidecar.app"
+            codesign --verify --deep --strict "$APP"
+            BIN="$APP/Contents/MacOS/golavo-sidecar"
+          else
+            BIN="packaging/out/golavo-sidecar.exe"
+          fi
+          export GOLAVO_DATA_DIR="$RUNNER_TEMP/golavo-smoke/ledger"
           "$BIN" --version
           "$BIN" --smoke

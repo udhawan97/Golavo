@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gameweek layout test</title>
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module">
+      import { createElement } from "react";
+      import { createRoot } from "react-dom/client";
+      import { GameweekBoard } from "/src/components/GameweekBoard.tsx";
+      const current_table = Array.from({length:20}, (_, i) => ({
+        position:i+1, team:i === 0 ? "Example Wanderers" : "Example " + i, played:6, points:15,
+      }));
+      const outlook = {
+        competition_id:"england-premier-league",season:"2026-27",provenance:{index_sha256:"a".repeat(64)},
+        fixture_certificate:{complete_fixture_list:true,past_result_gaps:100},current_table,
+        remaining_fixtures:[{match_id:"example",gameweek:17,kickoff_utc:"2099-01-01T15:00:00Z",
+          home_team:current_table[0].team,away_team:current_table[1].team}],
+      };
+      createRoot(document.querySelector("main")).render(createElement(GameweekBoard,{outlook}));
+    </script>
+  </body>
+</html>

@@ -27,6 +27,7 @@ export interface OpenLigaDBController {
   matches: OpenLigaDBMatch[];
   error: Error | null;
   reload: () => Promise<void>;
+  enablePremierUpdates: () => Promise<void>;
   enable: (accepted: boolean) => Promise<void>;
   disable: () => Promise<void>;
   setPolicy: (policy: OpenLigaDBRefreshPolicy) => Promise<void>;
@@ -41,6 +42,12 @@ export const OpenLigaDBContext = createContext<OpenLigaDBController | null>(null
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+export function canOfferPremierUpdates(s: OpenLigaDBStatus) {
+  return s.overlay_supported && !s.enabled && s.health === "disabled" && s.refresh_policy === "manual"
+    && !s.license.accepted_at_utc && !s.active_generation && !s.job && !s.last_checked_at_utc
+    && !s.last_error && s.storage_bytes === 0 && s.selected_competitions.join(",") === "bl1,bl2,bl3,dfb,ffb1";
 }
 
 export function useOpenLigaDBController(backendReady: boolean): OpenLigaDBController {
@@ -106,13 +113,21 @@ export function useOpenLigaDBController(backendReady: boolean): OpenLigaDBContro
 
   useEffect(() => {
     if (!backendReady || !status?.enabled || status.refresh_policy !== "while_open") return;
-    const launch = window.setTimeout(() => {
-      if (document.visibilityState === "visible") void runRefresh("launch");
-    }, LAUNCH_DELAY_MS);
-    const periodic = window.setInterval(() => {
-      if (document.visibilityState === "visible") void runRefresh("periodic");
-    }, PERIODIC_WAKE_MS);
+    let missed: "launch" | "periodic" | null = null;
+    const check = (trigger: "launch" | "periodic") => {
+      if (document.visibilityState !== "visible") {
+        missed = trigger;
+        return;
+      }
+      missed = null;
+      void runRefresh(trigger);
+    };
+    const resume = () => { if (missed) check(missed); };
+    const launch = window.setTimeout(() => check("launch"), LAUNCH_DELAY_MS);
+    const periodic = window.setInterval(() => check("periodic"), PERIODIC_WAKE_MS);
+    document.addEventListener("visibilitychange", resume);
     return () => {
+      document.removeEventListener("visibilitychange", resume);
       window.clearTimeout(launch);
       window.clearInterval(periodic);
     };
@@ -121,11 +136,15 @@ export function useOpenLigaDBController(backendReady: boolean): OpenLigaDBContro
   const apply = useCallback(async (input: Parameters<typeof configureOpenLigaDB>[0]) => {
     setError(null);
     try {
+      if (input.only_if_unconfigured && !canOfferPremierUpdates(await fetchOpenLigaDBStatus())) {
+        throw new Error("OpenLigaDB preferences changed. Review your selection in Settings.");
+      }
       setStatus(await configureOpenLigaDB(input));
       await reload();
     } catch (cause) {
       const resolved = cause instanceof Error ? cause : new Error(String(cause));
       setError(resolved);
+      if (input.only_if_unconfigured) await reload().catch(() => undefined);
     }
   }, [reload]);
 
@@ -162,6 +181,10 @@ export function useOpenLigaDBController(backendReady: boolean): OpenLigaDBContro
     matches,
     error,
     reload,
+    enablePremierUpdates: () => apply({
+      enabled: true, accept_odbl: true, only_if_unconfigured: true,
+      selected_competitions: ["pl"], refresh_policy: "while_open",
+    }),
     enable: (accepted) => apply({ enabled: true, accept_odbl: accepted }),
     disable: () => apply({ enabled: false }),
     setPolicy: (refresh_policy) => apply({ refresh_policy }),

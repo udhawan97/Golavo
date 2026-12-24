@@ -42,5 +42,10 @@ describe("local followed-match notifications", () => {
       title: "Golavo match update",
       body: "Open Golavo to review a source-backed change.",
     });
+    submitFollowNotification(true);
+    expect(mocks.sendNotification).toHaveBeenLastCalledWith({
+      title: "Golavo match update",
+      body: "A followed match starts in about 30 minutes. Open Golavo for details.",
+    });
   });
 });

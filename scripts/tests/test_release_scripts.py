@@ -33,6 +33,30 @@ def test_desktop_collector_excludes_temporary_and_stale_local_dmgs() -> None:
     assert "files=( *.dmg" not in text
 
 
+def test_desktop_collector_keeps_pack_signatures_inside_app(tmp_path: Path) -> None:
+    bundle = tmp_path / "test bundle"
+    for pack in ("first", "second"):
+        inner = bundle / "macos/Golavo.app/Contents/Resources/packs" / pack
+        inner.mkdir(parents=True)
+        (inner / "manifest.json.sig").write_text(pack)
+        (inner / "helper.exe").touch()
+    expected = {"Golavo.app.tar.gz", "Golavo.msi", "Golavo.exe", "Golavo.dmg"}
+    expected.update({name + ".sig" for name in expected if not name.endswith(".dmg")})
+    for name in expected:
+        (bundle / name).touch()
+    # Exercise the same shell loop the release workflow runs, including its find expression.
+    script = (SCRIPTS.parent / "packaging/build.sh").read_text(encoding="utf-8")
+    collect = script[script.index("COLLECTED=()"):script.index("# Checksum exactly")]
+    out = tmp_path / "out"
+    out.mkdir()
+    subprocess.run(
+        ["bash", "-euc", 'BUNDLE_DIR="$1"; OUT="$2"\n' + collect, "test", str(bundle), str(out)],
+        check=True,
+    )
+    assert {p.name for p in out.iterdir()} == expected
+    assert len(list(bundle.rglob("manifest.json.sig"))) == 2
+
+
 def test_unsigned_macos_builds_apply_the_adhoc_bundle_signature_overlay() -> None:
     root = SCRIPTS.parent
     build_text = (root / "packaging/build.sh").read_text(encoding="utf-8")

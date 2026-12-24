@@ -4,7 +4,7 @@
  *   - FACTS      : genuinely-true, obscure football trivia (kept factual on
  *                  purpose — even the loading screen shouldn't make things up).
  *   - WAIT_WHY   : an honest, witty-professional explanation of why a cold launch
- *                  takes a beat (self-extracting engine, a 100k-match library).
+ *                  takes a beat (starting the engine and loading the match library).
  *   - APP_GEMS   : hidden-feature tips, so the wait doubles as onboarding.
  *
  * Tone: calm, honest, a little playful — never hype, never a claim we can't back.
@@ -29,15 +29,15 @@ export const FACTS: readonly string[] = [
 
 /** Why a cold launch takes a moment — honest, and a little witty. */
 export const WAIT_WHY: readonly string[] = [
-  "Golavo runs entirely on your machine — no cloud shortcuts. The first minute is the price of owning the whole stadium.",
-  "The engine ships as one sealed bundle and unpacks itself at every launch. Think of it as the groundskeeper unrolling the pitch.",
-  "One hundred thousand matches are taking their seats in the library. They arrive in order; nobody queue-jumps.",
+  "Golavo runs the forecasting models on your machine.",
+  "The local engine starts first, then loads the match library.",
+  "The match library includes past results and upcoming fixtures.",
   "Five model families are lacing up. Each one fits on demand, at kickoff minus one second — never after.",
-  "Nothing is phoning home while you wait. There is no home to phone.",
-  "Now loading pandas — the data kind, not the bears. The slowest member of an otherwise punctual squad.",
-  "A calm start beats a fast guess: the engine checks its bundled data before it shows you a single number.",
-  "The match library is one frozen snapshot — it reads once, then answers all session long without touching a network.",
-  "First launches take the scenic route. After this, pages answer in the time it takes to blink.",
+  "You can browse saved results offline.",
+  "Golavo uses a library called pandas to read the match data.",
+  "The date of the latest result helps you judge how much recent form a preview includes.",
+  "A successful data refresh can replace the match library while Golavo is open.",
+  "The first analysis can take longer while the engine loads its forecasting tools.",
   "Your forecasts, your disk, your rules. Independence has a short warm-up.",
 ];
 
@@ -68,7 +68,7 @@ export interface WaitCard {
 export const LAUNCH_NOTES: readonly WaitCard[] = [
   {
     label: "Local-first",
-    text: "Your match library stays on this Mac — never in the cloud.",
+    text: "Your match library is stored on this device.",
   },
   {
     label: "Football fact",
@@ -76,15 +76,15 @@ export const LAUNCH_NOTES: readonly WaitCard[] = [
   },
   {
     label: "Built for trust",
-    text: "The engine owns every number; AI may explain, never edit.",
+    text: "The engine sets the probabilities. AI can explain them.",
   },
   {
     label: "Football fact",
     text: "Brazil has played at every men's World Cup since 1930.",
   },
   {
-    label: "Private by design",
-    text: "Nothing phones home while Golavo prepares your workspace.",
+    label: "Data updates",
+    text: "Choose which sources to refresh in Settings.",
   },
   {
     label: "Football fact",

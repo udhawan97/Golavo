@@ -311,12 +311,27 @@ def coordinator() -> OpenLigaDBCoordinator:
 
 
 def configure(body: dict[str, Any]) -> dict[str, Any]:
-    allowed = {"enabled", "refresh_policy", "selected_competitions", "accept_odbl"}
+    allowed = {
+        "enabled", "refresh_policy", "selected_competitions", "accept_odbl", "only_if_unconfigured"
+    }
     unknown = sorted(set(body) - allowed)
     if unknown:
         raise ValueError(f"unknown OpenLigaDB settings fields: {unknown}")
     if coordinator().running():
         raise RuntimeError("cancel the running OpenLigaDB refresh before changing settings")
+    if not isinstance(body.get("only_if_unconfigured", False), bool):
+        raise ValueError("only_if_unconfigured must be boolean")
+    with openligadb_state.lifecycle_lock():
+        # A failed settings read can look like a new profile. Never overwrite it
+        # from a league shortcut, even if a second window just saved preferences.
+        if body.get("only_if_unconfigured") and any(
+            not entry.name.startswith(".") for entry in openligadb_state.root().iterdir()
+        ):
+            raise RuntimeError("OpenLigaDB already has local data. Review it in Settings.")
+        return _configure_locked(body)
+
+
+def _configure_locked(body: dict[str, Any]) -> dict[str, Any]:
     current = openligadb_state.load_settings()
     enabled = body.get("enabled", current["enabled"])
     if not isinstance(enabled, bool):

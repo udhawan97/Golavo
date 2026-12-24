@@ -12,7 +12,7 @@ import type {
   ScheduleDifficulty,
   StrengthPoint,
 } from "../lib/contract";
-import { fetchCompetitionAnalytics, fetchRecentMatches } from "../lib/api";
+import { fetchCompetitionAnalytics, fetchRecentMatches, fetchSeasonOutlook } from "../lib/api";
 import { num, pct, utcDate } from "../lib/format";
 import { LEAGUES, leagueHubCategory } from "../lib/leagues";
 import { useAsync } from "../lib/hooks";
@@ -20,6 +20,9 @@ import { BlockSkeleton, EmptyState, ErrorState } from "../components/states";
 import { ChevronRight } from "../components/icons";
 import { Rail } from "./Matchday";
 import { TournamentOutlook } from "../components/TournamentOutlook";
+import { PremierCommunityResults } from "../components/PremierCommunityResults";
+import { useDataGenerationRevision } from "../lib/data-refresh-context";
+import { GameweekBoard } from "../components/GameweekBoard";
 import { SeasonOutlook } from "../components/SeasonOutlook";
 import { ScorersPanel } from "../components/ScorersPanel";
 import { ResearchTeamAnalytics } from "../components/ResearchTeamAnalytics";
@@ -89,6 +92,11 @@ export function LeaguesHub() {
 }
 
 export function LeagueView({ slug }: { slug: string }) {
+  const revision = useDataGenerationRevision();
+  return <LeaguePage key={slug + ":" + revision} slug={slug} />;
+}
+
+function LeaguePage({ slug }: { slug: string }) {
   const league = LEAGUES.find((l) => l.slug === slug);
   const state = useAsync(
     () =>
@@ -108,6 +116,12 @@ export function LeagueView({ slug }: { slug: string }) {
     [slug],
   );
 
+  const seasonId = league?.seasonOutlook ? league.competitionId : undefined;
+  const season = useAsync(
+    () => seasonId ? fetchSeasonOutlook(seasonId) : Promise.resolve(null),
+    [seasonId],
+  );
+
   if (!league)
     return (
       <EmptyState title="Competition not found">
@@ -115,6 +129,8 @@ export function LeagueView({ slug }: { slug: string }) {
       </EmptyState>
     );
 
+  const seasonReady = season.status === "ready" && season.data?.competition_id === seasonId
+    ? season.data : null;
   const category = leagueHubCategory(league);
   const isLiveDomestic = category === "domestic";
   return (
@@ -127,14 +143,14 @@ export function LeagueView({ slug }: { slug: string }) {
       <header className={`league-hero${isLiveDomestic ? " league-hero--live" : ""}`}>
         <div className="stack" style={{ ["--gap" as string]: ".35rem" }}>
           <span className="upper">
-            {isLiveDomestic ? "2026–27 live season desk" : league.archived ? "Completed tournament archive" : "Competition desk"}
+            {isLiveDomestic ? "2026–27 season desk" : league.archived ? "Completed tournament archive" : "Competition desk"}
           </span>
           <h1>{league.name}</h1>
           <p className="measure dim" style={{ margin: 0 }}>{league.note}</p>
           {isLiveDomestic && (
             <div className="league-hero__actions">
-              <a className="btn" href="#current-fixtures">Predict the next match</a>
-              <a className="btn btn--ghost" href="#current-form">Current form</a>
+              <button type="button" className="btn" onClick={() => document.getElementById("current-fixtures")?.focus()}>Predict the next match</button>
+              <button type="button" className="btn btn--ghost" onClick={() => document.getElementById("current-form")?.focus()}>Current form</button>
             </div>
           )}
         </div>
@@ -148,9 +164,13 @@ export function LeagueView({ slug }: { slug: string }) {
           </aside>
         )}
       </header>
+      {league.slug === "premier-league" && seasonReady && (
+        <GameweekBoard key={seasonReady.provenance.index_sha256} outlook={seasonReady} />
+      )}
+      {league.slug === "premier-league" && <PremierCommunityResults />}
       {league.slug === "world-cup-2026" && <TournamentOutlook />}
       {league.competitionId && isLiveDomestic && (
-        <div id="current-form">
+        <div id="current-form" tabIndex={-1}>
           {analyticsState.status === "loading" ? (
             <BlockSkeleton lines={3} />
           ) : analyticsState.status === "error" ? (
@@ -163,7 +183,7 @@ export function LeagueView({ slug }: { slug: string }) {
           ) : null}
         </div>
       )}
-      <div id="current-fixtures">
+      <div id="current-fixtures" tabIndex={-1}>
         {state.status === "loading" ? (
           <BlockSkeleton lines={6} />
         ) : state.status === "error" ? (
@@ -188,7 +208,7 @@ export function LeagueView({ slug }: { slug: string }) {
         )}
       </div>
       {league.seasonOutlook && league.competitionId && (
-        <SeasonOutlook competitionId={league.competitionId} />
+        <SeasonOutlook key={league.competitionId} state={season} />
       )}
       {league.competitionId &&
         (analyticsState.status === "loading" ? (

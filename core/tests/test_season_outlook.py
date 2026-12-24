@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 from golavo_core.season_outlook import (
     IMPORTANCE_VOICE_ID,
+    _remaining_fixtures,
     certify_schedule,
     fixture_importance,
     season_outlook,
@@ -45,6 +46,36 @@ def _row(
         "source_id": "test-open-source",
         "source_kind": "club",
     }
+
+
+def test_gameweek_uses_the_source_round_even_after_rescheduling():
+    match = {
+        **_row("m", "2027-02-03", "Aston Villa", "Leeds United", complete=False),
+        "competition": "English Premier League",
+        "identity_source_id": "openfootball-england",
+        "kickoff_source_id": "openfootball-england",
+        "kickoff_precision": "exact",
+        "upstream_fixture_key": "openfootball-england:2026-27:17:aston villa-leeds united",
+    }
+    changes = [
+        {},
+        {"kickoff_precision": "day"},
+        {"kickoff_source_id": "different"},
+        {"identity_source_id": None},
+        {"competition": "Another League"},
+        {"away_team": "Arsenal"},
+        {"home_score": 0},
+        {"upstream_fixture_key": "openfootball-england:2026-27:39:aston villa-leeds united"},
+        {"upstream_fixture_key": "openfootball-england:2025-26:17:aston villa-leeds united"},
+        {
+            "kickoff_utc": pd.Timestamp("2027-12-10", tz="UTC"),
+            "upstream_fixture_key": "openfootball-england:2027-28:17:aston villa-leeds united",
+        },
+    ]
+    rows = pd.DataFrame([match | change for change in changes])
+    fixtures = _remaining_fixtures(rows, pd.Timestamp("2026-12-23", tz="UTC"))
+    assert fixtures[0]["gameweek"] == 17
+    assert all("gameweek" not in fixture for fixture in fixtures[1:])
 
 
 def _synthetic_frame() -> pd.DataFrame:

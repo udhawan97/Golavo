@@ -136,7 +136,7 @@ def default_settings() -> dict[str, Any]:
         "schema_version": SETTINGS_SCHEMA_VERSION,
         "enabled": False,
         "refresh_policy": "manual",
-        "selected_competitions": list(openligadb_source.COMPETITION_SHORTCUTS),
+        "selected_competitions": list(openligadb_source.DEFAULT_SHORTCUTS),
         "license_accepted_at_utc": None,
     }
 
