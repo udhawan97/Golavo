@@ -1,4 +1,4 @@
-"""One owner-requested setup on one fresh hosted Windows VM, before offline tests."""
+"""One owner-requested setup on two fresh hosted Windows VMs, before offline tests."""
 
 import hashlib
 import json
@@ -9,7 +9,7 @@ import time
 import zipfile
 from pathlib import Path
 
-BASE = "82ca98ceb153097a78fab26800f12fd1accf34a1"
+BASE = "47c948e43318387877ac9eee3e0bce2508e91273"
 REF = "refs/heads/chore/verify-windows-17747832247"
 CLI = "https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-windows-amd64.zip"
 CLI_SHA = "29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891"
@@ -112,7 +112,7 @@ def main():
         and env.get("GITHUB_REF") == REF
         and env.get("GITHUB_EVENT_NAME") == "push"
         and env.get("GITHUB_RUN_ATTEMPT") == "1"
-        and env.get("INSTALLER") == "nsis"
+        and env.get("INSTALLER") in ("nsis", "msi")
         and env.get("GITHUB_WORKFLOW_REF")
         == f"udhawan97/Golavo/.github/workflows/verify-windows-17747832247.yml@{REF}",
         "not the authorized hosted job",

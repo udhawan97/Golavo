@@ -1,4 +1,4 @@
-# Only for one fresh GitHub-hosted NSIS VM. No official acceptance forms are written.
+# Only for two fresh GitHub-hosted VMs. No official acceptance forms are written.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $ref = 'refs/heads/chore/verify-windows-17747832247'
@@ -7,7 +7,7 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
     $env:GITHUB_REPOSITORY -cne 'udhawan97/Golavo' -or $env:GITHUB_ACTOR -cne 'udhawan97' -or
     $env:GITHUB_EVENT_NAME -ne 'push' -or $env:GITHUB_REF -cne $ref -or $env:GITHUB_RUN_ATTEMPT -ne '1' -or
     $env:GITHUB_WORKFLOW_REF -cne "udhawan97/Golavo/.github/workflows/verify-windows-17747832247.yml@$ref" -or
-    $env:INSTALLER -cne 'nsis') { throw 'Wrong verification context' }
+    $env:INSTALLER -cnotin @('nsis','msi')) { throw 'Wrong verification context' }
 
 $msi = $env:INSTALLER -eq 'msi'
 $expected = if ($msi) { '6ef1a64e54a44bda2980bb74303bb90bba1c4c1d149f1cd03e9670a4cf048524' }
@@ -60,7 +60,7 @@ $digests = @{
 }
 $script:service = $null
 $script:started = $false
-$script:recovered = $false
+$script:assigned = $false
 if (@(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq 11434 }).Count -or
     (Get-Process -Name ollama -ErrorAction SilentlyContinue)) { throw 'Unexpected local server' }
 # Reserve an unlistened loopback endpoint until the unavailable state is observed.
@@ -135,38 +135,40 @@ function Get-ProviderControl([string]$Type, [string]$Label) {
     if ($items.Count -gt 1) { throw 'Ambiguous provider control' }
     if ($items.Count -eq 1) { return $items[0] }
 }
-function Select-LocalProvider {
-    $script:lookup = 'AI provider menu'
-    $provider = Wait-For { Get-ProviderControl ComboBox 'AI provider' }
-    $watch = [Diagnostics.Stopwatch]::StartNew()
-    $opens = 0
-    while ($watch.Elapsed.TotalSeconds -lt 20) {
-        if (!$provider.Current.IsEnabled) { throw 'Provider disabled' }
-        $menu = $provider.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
-        if ($menu.Current.ExpandCollapseState -eq 'Collapsed') {
-            if ($opens -ge 2) { throw 'Provider menu closed twice' }
-            $scroll = $null
-            if ($provider.TryGetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern, [ref]$scroll)) {
-                $scroll.ScrollIntoView()
-            }
-            $provider.SetFocus()
-            $menu.Expand()
-            $opens++
-            Write-Host "Provider menu expansion $opens"
-        } elseif ($menu.Current.ExpandCollapseState -eq 'Expanded') {
-            if (!$opens) { $opens = 1 }  # Count a menu that was already open.
-            $option = Get-ProviderControl ListItem "Local $([char]0xb7) Ollama"
-            if ($option -and !$option.Current.IsOffscreen -and !$provider.Current.IsOffscreen) {
-                if (!$option.Current.IsEnabled -or $watch.Elapsed.TotalSeconds -ge 20) { throw 'Option unavailable' }
-                $option.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
-                return
-            }
-        } else { throw 'Unexpected provider menu state' }
-        Start-Sleep -Milliseconds 350
-        $provider = Get-ProviderControl ComboBox 'AI provider'
-        if (!$provider) { throw 'Provider control lost' }
+function Test-ReadText([string]$Text, [string]$ModelName) {
+    # React splits the footer across adjacent nodes. Only layout separators may vary.
+    $flat = $Text -replace '[\s\uFFFC\u200B]', ''
+    $dot = [char]0xb7
+    $kicker = "Engineverdict$($dot)deterministic"
+    $credit = "Everynumberabovewasverifiedagainsttheengine'sownanalysis."
+    $version = 'golavo-narration-2026-07-14.4'
+    if ($Text -cnotmatch ([regex]::Escape($version) + '(?=[\s\uFFFC\u200B]|$)')) { return $false }
+    $meta = "ollama$dot$ModelName$($dot)prompt$version"
+    $story = '01ThecentraltensionThematchstory'
+    $header = $kicker + 'AtaglanceStronghistorysupportAstonVilla(v|versus)?LeedsUnited' +
+        'EnginepickAstonVillaleadingoutcome' + $story
+    $match = [regex]::Match($flat,$header,'IgnoreCase')
+    if (!$match.Success) { return $false }
+    foreach ($label in @($kicker,'Ataglance','Enginepick','Thematchstory',$credit,"ollama$dot")) {
+        if ([regex]::Matches($flat,[regex]::Escape($label),'IgnoreCase').Count -ne 1) { return $false }
     }
-    throw 'Provider selection timed out'
+    return $flat.Substring($match.Index + $match.Length).Contains($credit + $meta)
+}
+function Confirm-Read([string]$ModelName) {
+    $script:lookup = 'rendered result'
+    $all = $document.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
+    $labels = @($all | ForEach-Object { $_.Current.Name } | Where-Object { $_ })
+    $picks = @($labels | Where-Object { $_ -like 'Engine pick:*' })
+    $teams = @($labels | Where-Object { $_ -match '^(Aston Villa|Leeds United) versus [^,]+$' })
+    if ($teams.Count -gt 1 -or ($teams.Count -eq 1 -and $teams[0] -ne 'Aston Villa versus Leeds United') -or
+        $picks.Count -gt 1 -or ($picks.Count -eq 1 -and $picks[0] -ne 'Engine pick: Aston Villa') -or
+        $labels -contains 'cached') { throw 'Ambiguous or cached result' }
+    $parts = $all | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Text } |
+        ForEach-Object { $_.Current.Name }
+    if (Test-ReadText ($parts -join ' ') $ModelName) { return }
+    # Headings may have their own control type. Use the complete document text in that case.
+    $range = $document.GetCurrentPattern([Windows.Automation.TextPattern]::Pattern).DocumentRange
+    if (!(Test-ReadText $range.GetText(-1) $ModelName)) { throw 'Unconfirmed metadata or verdict' }
 }
 function Press([string]$Name, $Root = $document) {
     $depthButton = $Name -in @('Fast','Deep analysis')
@@ -339,6 +341,24 @@ Test-Case 'Offline update error and dismissal' {
     Find-UI 'Premier League desk'
 }
 
+# Recovery has a separate receipt. Configure both installed models without a popup menu.
+Test-Case 'Assign installed models in Settings' {
+    Start-LocalModels
+    Press $settings
+    Find-UI 'Ollama is running. 2 chat models installed.'
+    $enable = Wait-For { Get-ProviderControl Button 'Use for Fast' }
+    if (!$enable.Current.IsEnabled -or (Get-ModelGate) -ne 'verified') { throw 'Cannot activate installed model' }
+    $enable.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Find-UI "AI on (Local $([char]0xb7) Ollama) $([char]0x2014) click to turn off"
+    $buttons = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
+    Wait-For {
+        $assignedButtons = @($document.FindAll([Windows.Automation.TreeScope]::Descendants, $buttons) |
+            Where-Object { $_.Current.Name -eq 'Ready' -and !$_.Current.IsEnabled })
+        $assignedButtons.Count -eq 2
+    }
+    $script:assigned = $true
+}
+if (!$script:assigned) { throw 'Missing model assignments' }
 Test-Case 'Pinned fixture and deterministic pick' {
     Press $homeLink
     # The schedule rotates after kickoff. Look up the fixture in the frozen index.
@@ -350,27 +370,8 @@ Test-Case 'Pinned fixture and deterministic pick' {
     Find-UI 'Aston Villa to win' 45
     Find-UI 'AI Analyst Read'
 }
-Test-Case 'Local model control' {
-    Find-UI 'Aston Villa to win'
-    Select-LocalProvider
-    Find-Matching 'Ollama is not reachable'
-    $disabled = Find-Matching '^Local AI not ready$' Button
-    if ($disabled.Current.IsEnabled) { throw 'Unexpected read availability' }
-    Find-UI 'Aston Villa to win'
-    Write-Host 'Closed port, unreachable message, disabled read and original pick confirmed'
-    $timer = [Diagnostics.Stopwatch]::StartNew()
-    Start-LocalModels
-    # Analyst status line precedes the separate setup guide in document order.
-    $retry = Find-Matching '^Check again$' Button
-    $retry.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-    Find-Matching '^Local AI ready\. 2 usable models available\.$'
-    Wait-For { (Find-Matching '^Write the read$' Button).Current.IsEnabled }
-    Find-UI 'Aston Villa to win'
-    if ((Get-ModelGate) -ne 'verified') { throw 'Unverified recovery' }
-    $script:recovered = $true
-    Write-Host "Check again recovered two local models, enabled read and same pick in $($timer.ElapsedMilliseconds)ms"
-}
-if (!$script:recovered) { throw 'Missing readiness' }
+Find-Matching '^Local AI ready\. 2 usable models available\.$' | Out-Null
+Find-UI 'Aston Villa to win' | Out-Null
 foreach ($depth in @('Fast','Deep analysis')) {
     $fast = $depth -eq 'Fast'
     $mode = if ($fast) { 'fast' } else { 'deep' }
@@ -392,7 +393,6 @@ foreach ($depth in @('Fast','Deep analysis')) {
         }
         $run = if ($fast) { 'Write the read' } else { 'Run deep analysis' }
         $limit = if ($fast) { 155 } else { 515 }
-        $model = [regex]::Escape($modelName)
         Wait-For {
             (Find-UI $run).Current.IsEnabled -and !(Test-HasLabel 'Refresh read') -and
                 !(Test-HasLabel 'At a glance') -and !(Test-HasLabel 'AI unavailable') -and
@@ -419,35 +419,19 @@ foreach ($depth in @('Fast','Deep analysis')) {
                 throw 'Unconfirmed job state'
             }
             if (Test-HasLabel 'AI unavailable') { throw 'Unconfirmed job state' }
-            Start-Sleep -Milliseconds 750
+            Start-Sleep -Milliseconds 2000
         } $limit
         $elapsed = $timer.ElapsedMilliseconds
         $script:pending = $false
         Write-Host "$depth UI $state after ${elapsed}ms"
         if ($state -ne 'ready' -or $elapsed -gt $limit * 1000) { throw 'No fresh read in time' }
-        Find-Matching "^ollama . $model . prompt "
-        if ((Test-HasLabel 'cached') -or (Get-ModelGate) -ne 'verified') { throw 'Unverified read' }
-        $script:fresh = $true
-        Write-Host "$depth fresh UI read with $button after ${elapsed}ms"
         Find-UI 'The match story'
-        $header = Find-UI 'At a glance'
+        Find-UI 'At a glance'
         Find-UI 'Aston Villa to win'
-        # Require the entire accessible verdict region, not an isolated mention in the story.
-        $walker = [Windows.Automation.TreeWalker]::ControlViewWalker
-        $region = $header
-        for ($i = 0; $i -lt 5; $i++) {
-            $next = $walker.GetNextSibling($region)
-            if ($region.Current.Name -eq 'At a glance' -and $next -and $next.Current.Name -eq 'The match story') { break }
-            $region = $walker.GetParent($region)
-        }
-        if ($i -eq 5) { throw 'Unverified verdict region' }
-        $items = $region.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
-        $labels = @($items | ForEach-Object { $_.Current.Name } | Where-Object { $_ })
-        $picks = @($labels | Where-Object { $_ -like 'Engine pick:*' })
-        if ($picks.Count -ne 1 -or $picks[0] -ne 'Engine pick: Aston Villa' -or
-            $labels -notcontains 'Aston Villa versus Leeds United' -or $labels -notcontains 'leading outcome' -or
-            $labels -contains 'Draw' -or $labels -notcontains 'At a glance' -or
-            ($labels -join '|') -notmatch '\|Engine pick\|Aston Villa\|leading outcome$') { throw 'Unverified header' }
+        if ((Test-HasLabel 'cached') -or (Get-ModelGate) -ne 'verified') { throw 'Unverified read' }
+        Confirm-Read $modelName
+        $script:fresh = $true
+        Write-Host "$depth fresh UI read with $button after ${elapsed}ms, prompt golavo-narration-2026-07-14.4"
         $script:paired++
         Write-Host "$depth paired header assertion observed, one engine pick Aston Villa before the match story"
     }

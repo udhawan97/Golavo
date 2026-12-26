@@ -1,5 +1,23 @@
 # Engineering maintenance log
 
+## 2026-12-26 — Verify each Windows read in display order
+
+**IN_PROGRESS** · CAPO `T17747832247` continues P6b from
+`47c948e43318387877ac9eee3e0bce2508e91273` on
+`chore/verify-windows-17747832247`. Keep main and artifact 17747832247 frozen.
+
+[MSI](https://github.com/udhawan97/Golavo/actions/runs/51925467196/job/160542319522)
+produced both direct reads. The UI reached Refresh twice but the test
+could not find the credit in a single text control. [NSIS](https://github.com/udhawan97/Golavo/actions/runs/51927094386)
+reported a closed menu twice. Neither job verified the verdicts.
+
+Run the isolated workflow and setup once for both installers. Use the
+installed model cards in Settings, check both assignments and read the
+whole Windows accessibility text in display order. Verify each model,
+prompt and verdict before counting a read. Keep earlier service recovery
+evidence separate. Retain v0.20.0 until all gates pass. See
+[#174](https://github.com/udhawan97/Golavo/pull/174) for the outcome.
+
 ## 2026-12-26 — Confirm the Ollama menu selection on NSIS
 
 **IN_PROGRESS** · CAPO `T17747832247` continues P6b on
