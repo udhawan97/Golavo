@@ -154,6 +154,7 @@ function Select-LocalProvider {
             $opens++
             Write-Host "Provider menu expansion $opens"
         } elseif ($menu.Current.ExpandCollapseState -eq 'Expanded') {
+            if (!$opens) { $opens = 1 }  # Count a menu that was already open.
             $option = Get-ProviderControl ListItem "Local $([char]0xb7) Ollama"
             if ($option -and !$option.Current.IsOffscreen -and !$provider.Current.IsOffscreen) {
                 if (!$option.Current.IsEnabled -or $watch.Elapsed.TotalSeconds -ge 20) { throw 'Option unavailable' }
