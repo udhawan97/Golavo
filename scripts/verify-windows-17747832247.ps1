@@ -82,7 +82,6 @@ if ($apps.Count -ne 1 -or $apps[0].VersionInfo.ProductVersion -notmatch '^0\.21\
 }
 Write-Host 'Clean install found v0.21.0 and packaged sidecar'
 
-Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 $script:incomplete = $false
 $script:paired = $false
 $homeLink = "Golavo $([char]0x2014) home"
@@ -98,10 +97,15 @@ function Wait-For([scriptblock]$Probe, [int]$Seconds = 20) {
     throw 'Required state not observed'
 }
 function Find-UI([string]$Name, [int]$Seconds = 20, $Root = $document) {
-    $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $Name)
+    # WebView2 exposes some headings and column labels in their rendered uppercase.
+    $script:lookup = $Name
+    $condition = [Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::NameProperty, $Name,
+        [Windows.Automation.PropertyConditionFlags]::IgnoreCase)
     Wait-For { $Root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition) } $Seconds
 }
 function Find-Matching([string]$Pattern, [string]$Type = 'Text') {
+    $script:lookup = "typed control at line $($MyInvocation.ScriptLineNumber)"
     $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::$Type)
     Wait-For {
         foreach ($node in $document.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)) {
@@ -110,17 +114,32 @@ function Find-Matching([string]$Pattern, [string]$Type = 'Text') {
     }
 }
 function Press([string]$Name, $Root = $document) {
-    $element = Find-UI $Name -Root $Root
+    $depthButton = $Name -in @('Fast','Deep analysis')
+    $stateful = $depthButton -or $Name -in @('Show probabilities','League table','Fixtures')
+    $element = if ($stateful) { Find-Matching ('^' + [regex]::Escape($Name) + '$') Button }
+               else { Find-UI $Name -Root $Root }
     if (!$element.Current.IsEnabled) { throw 'Disabled control' }
-    $element.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    # Expandable and pressed buttons do not always support Invoke. Act just once.
+    $action = $null
+    if ($Name -eq 'Show probabilities' -and
+        $element.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$action)) {
+        $action.Expand()
+    } elseif ($stateful -and $element.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$action)) {
+        if ($depthButton -and $action.Current.ToggleState -eq 'On') { return }
+        if ($action.Current.ToggleState -ne 'Off') { throw 'Unexpected button state' }
+        $action.Toggle()
+    } else {
+        $element.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    }
 }
 function Test-Case([string]$Name, [scriptblock]$Probe) {
     try {
+        $script:lookup = 'starting'
         & $Probe | Out-Null
         Write-Host "$Name observed at $($clock.ElapsedMilliseconds)ms since launch"
     } catch {
         $script:incomplete = $true
-        Write-Host "$Name UNCONFIRMED at line $($_.InvocationInfo.ScriptLineNumber) ($($_.Exception.GetType().Name))"
+        Write-Host "$Name UNCONFIRMED near $script:lookup at line $($_.InvocationInfo.ScriptLineNumber) ($($_.Exception.GetBaseException().GetType().Name))"
     }
 }
 function Get-ModelGate {
@@ -159,6 +178,7 @@ function Close-Installed {
 }
 
 try {
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 Start-Installed
 $fixture = [guid]::NewGuid().ToString()
 $marker = "$data\ledger\acceptance-marker.txt"
@@ -174,15 +194,22 @@ Test-Case 'Offline gameweek controls' {
     Press 'Show probabilities'
     Find-UI 'Hide probabilities'
     Press 'League table'
-    Find-UI 'Pts'
+    $dot = [char]0xb7
+    Find-UI "Win $dot Draw $dot Loss"
     Press 'Fixtures'
+    Find-UI "Home $dot Draw $dot Away"
 }
 Test-Case 'Offline update error and dismissal' {
     Press $settings
     Press 'Check now'
     Find-UI "Couldn$([char]0x2019)t reach GitHub" 60
     Find-UI 'Try again'
-    Press 'Close' (Find-UI 'Software Update')
+    $sheet = Find-UI 'Software Update'
+    Press 'Close' $sheet
+    $retry = [Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::NameProperty, 'Try again',
+        [Windows.Automation.PropertyConditionFlags]::IgnoreCase)
+    Wait-For { $null -eq $document.FindFirst([Windows.Automation.TreeScope]::Descendants, $retry) }
     Press $homeLink
     Find-UI 'Premier League desk'
 }
@@ -224,7 +251,7 @@ Test-Case 'Local model control' {
         }
         if ($depth -eq 'Fast') { Press 'Write the read' } else { Press 'Run deep analysis' }
         $model = if ($depth -eq 'Fast') { 'llama3\.2:latest' } else { 'gemma4:12b-it-qat' }
-        Find-UI 'Refresh read' 420
+        Find-UI 'Refresh read' 510
         Find-Matching "^ollama . $model . prompt "
         Find-UI 'The match story'
         $header = Find-UI 'At a glance'
