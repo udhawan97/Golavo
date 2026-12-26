@@ -12,13 +12,13 @@ jobs:
     if: >-
       github.repository == 'udhawan97/Golavo' && github.actor == 'udhawan97' &&
       github.run_attempt == '1' && github.event.repository.private == false &&
-      github.event.before == 'cdac4c8fe1de564f9cc4bc807499dc75f08f116c' && !github.event.forced
+      github.event.before == '82ca98ceb153097a78fab26800f12fd1accf34a1' && !github.event.forced
     runs-on: windows-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        installer: [msi, nsis]
+        installer: [nsis]
     env:
       INSTALLER: ${{ matrix.installer }}
     steps:

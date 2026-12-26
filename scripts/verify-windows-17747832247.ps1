@@ -1,4 +1,4 @@
-# Only for two fresh GitHub-hosted VMs. No official acceptance forms are written.
+# Only for one fresh GitHub-hosted NSIS VM. No official acceptance forms are written.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $ref = 'refs/heads/chore/verify-windows-17747832247'
@@ -7,7 +7,7 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
     $env:GITHUB_REPOSITORY -cne 'udhawan97/Golavo' -or $env:GITHUB_ACTOR -cne 'udhawan97' -or
     $env:GITHUB_EVENT_NAME -ne 'push' -or $env:GITHUB_REF -cne $ref -or $env:GITHUB_RUN_ATTEMPT -ne '1' -or
     $env:GITHUB_WORKFLOW_REF -cne "udhawan97/Golavo/.github/workflows/verify-windows-17747832247.yml@$ref" -or
-    $env:INSTALLER -cnotin @('nsis','msi')) { throw 'Wrong verification context' }
+    $env:INSTALLER -cne 'nsis') { throw 'Wrong verification context' }
 
 $msi = $env:INSTALLER -eq 'msi'
 $expected = if ($msi) { '6ef1a64e54a44bda2980bb74303bb90bba1c4c1d149f1cd03e9670a4cf048524' }
@@ -127,6 +127,45 @@ function Find-Matching([string]$Pattern, [string]$Type = 'Text') {
             if ($node.Current.Name -match $Pattern) { return $node }
         }
     }
+}
+function Get-ProviderControl([string]$Type, [string]$Label) {
+    $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::$Type)
+    $items = @($document.FindAll([Windows.Automation.TreeScope]::Descendants, $condition) |
+        Where-Object { $_.Current.Name -eq $Label })
+    if ($items.Count -gt 1) { throw 'Ambiguous provider control' }
+    if ($items.Count -eq 1) { return $items[0] }
+}
+function Select-LocalProvider {
+    $script:lookup = 'AI provider menu'
+    $provider = Wait-For { Get-ProviderControl ComboBox 'AI provider' }
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    $opens = 0
+    while ($watch.Elapsed.TotalSeconds -lt 20) {
+        if (!$provider.Current.IsEnabled) { throw 'Provider disabled' }
+        $menu = $provider.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
+        if ($menu.Current.ExpandCollapseState -eq 'Collapsed') {
+            if ($opens -ge 2) { throw 'Provider menu closed twice' }
+            $scroll = $null
+            if ($provider.TryGetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern, [ref]$scroll)) {
+                $scroll.ScrollIntoView()
+            }
+            $provider.SetFocus()
+            $menu.Expand()
+            $opens++
+            Write-Host "Provider menu expansion $opens"
+        } elseif ($menu.Current.ExpandCollapseState -eq 'Expanded') {
+            $option = Get-ProviderControl ListItem "Local $([char]0xb7) Ollama"
+            if ($option -and !$option.Current.IsOffscreen -and !$provider.Current.IsOffscreen) {
+                if (!$option.Current.IsEnabled -or $watch.Elapsed.TotalSeconds -ge 20) { throw 'Option unavailable' }
+                $option.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+                return
+            }
+        } else { throw 'Unexpected provider menu state' }
+        Start-Sleep -Milliseconds 350
+        $provider = Get-ProviderControl ComboBox 'AI provider'
+        if (!$provider) { throw 'Provider control lost' }
+    }
+    throw 'Provider selection timed out'
 }
 function Press([string]$Name, $Root = $document) {
     $depthButton = $Name -in @('Fast','Deep analysis')
@@ -312,10 +351,7 @@ Test-Case 'Pinned fixture and deterministic pick' {
 }
 Test-Case 'Local model control' {
     Find-UI 'Aston Villa to win'
-    $provider = Find-Matching '^AI provider$' ComboBox
-    $provider.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
-    $option = Find-Matching "^Local $([char]0xb7) Ollama$" ListItem
-    $option.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Select-LocalProvider
     Find-Matching 'Ollama is not reachable'
     $disabled = Find-Matching '^Local AI not ready$' Button
     if ($disabled.Current.IsEnabled) { throw 'Unexpected read availability' }

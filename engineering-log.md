@@ -1,5 +1,20 @@
 # Engineering maintenance log
 
+## 2026-12-26 — Confirm the Ollama menu selection on NSIS
+
+**IN_PROGRESS** · CAPO `T17747832247` continues P6b on
+`chore/verify-windows-17747832247` from
+`82ca98ceb153097a78fab26800f12fd1accf34a1`.
+The [NSIS check](https://github.com/udhawan97/Golavo/actions/runs/51925467196/job/160542319728)
+found the provider control but timed out looking for its Ollama option.
+The cause is unknown. No model read started.
+
+Constrain the workflow, setup and PowerShell probe to one fresh NSIS VM.
+Focus the control and confirm its state before selecting Ollama. Reopen
+once only if it collapsed. Keep the same time limits, signed candidate
+and separate MSI evidence. Record the result on [#174](https://github.com/udhawan97/Golavo/pull/174).
+Hold publication at v0.20.0 while any gate is open.
+
 ## 2026-12-26 — Separate model load time from Windows read time
 
 **IN_PROGRESS** · CAPO `T17747832247` resumes P6b after the
