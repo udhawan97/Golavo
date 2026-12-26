@@ -51,6 +51,13 @@ $runtimeExes = @(Get-ChildItem -LiteralPath $runtime -Filter '*.exe' -File -Recu
 if ($runtimeExes.FullName -notcontains $ollama -or
     $runtimeExes.FullName -notcontains "$runtime\lib\ollama\llama-server.exe") { throw 'Incomplete setup' }
 $programs += $runtimeExes.FullName
+$env:LLAMA_ARG_THREADS = [Environment]::ProcessorCount.ToString()
+$env:OLLAMA_FLASH_ATTENTION = '1'
+Write-Host "Requested $env:LLAMA_ARG_THREADS logical CPUs and flash attention"
+$digests = @{
+    'llama3.2:latest' = 'a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72'
+    'gemma4:12b-it-qat' = '38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3'
+}
 $script:service = $null
 $script:started = $false
 $script:recovered = $false
@@ -150,39 +157,78 @@ function Test-Case([string]$Name, [scriptblock]$Probe) {
         Write-Host "$Name UNCONFIRMED near $script:lookup at line $($_.InvocationInfo.ScriptLineNumber) ($($_.Exception.GetBaseException().GetType().Name))"
     }
 }
+function Invoke-Local([string]$Route, $Body = $null) {
+    $request = [Net.WebRequest]::Create("http://127.0.0.1:11434/$Route")
+    $request.Proxy = $null
+    $request.AllowAutoRedirect = $false
+    $request.Timeout = 5000
+    if ($Body) {
+        $request.Method = 'POST'
+        $request.ContentType = 'application/json'
+        $request.Timeout = 90000
+        $bytes = [Text.Encoding]::UTF8.GetBytes(($Body | ConvertTo-Json -Compress))
+        $request.ContentLength = $bytes.Length
+        $stream = $request.GetRequestStream()
+        try { $stream.Write($bytes,0,$bytes.Length) } finally { $stream.Dispose() }
+    }
+    $response = $request.GetResponse()
+    try {
+        if ([int]$response.StatusCode -ne 200) { throw 'Unexpected service status' }
+        $reader = [IO.StreamReader]::new($response.GetResponseStream())
+        return ($reader.ReadToEnd() | ConvertFrom-Json)
+    } finally { $response.Dispose() }
+}
 function Get-ModelGate {
     $listeners = @(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq 11434 })
     if (!$script:service -or $script:service.HasExited -or $listeners.Count -ne 1 -or
         $listeners[0].LocalAddress -ne '127.0.0.1' -or $listeners[0].OwningProcess -ne $script:service.Id -or
         $script:service.Path -ne $ollama) { return 'blocked' }
-    $digests = @{
-        'llama3.2:latest' = 'a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72'
-        'gemma4:12b-it-qat' = '38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3'
-    }
     # The UI inventories /api/tags, the engine may substitute from /v1/models.
     foreach ($route in @('api/tags','v1/models')) {
-        $request = [Net.WebRequest]::Create("http://127.0.0.1:11434/$route")
-        $request.Proxy = $null
-        $request.AllowAutoRedirect = $false
-        $request.Timeout = 5000
-        $response = $request.GetResponse()
-        try {
-            if ([int]$response.StatusCode -ne 200) { throw 'Model inventory unavailable' }
-            $reader = [IO.StreamReader]::new($response.GetResponseStream())
-            $json = $reader.ReadToEnd() | ConvertFrom-Json
-            if ($route -eq 'api/tags') {
-                foreach ($entry in $json.models) {
-                    if (!$digests.ContainsKey($entry.name) -or ($entry.digest -replace '^sha256:', '') -cne $digests[$entry.name]) {
-                        return 'blocked'
-                    }
+        $json = Invoke-Local $route
+        if ($route -eq 'api/tags') {
+            foreach ($entry in $json.models) {
+                if (!$digests.ContainsKey($entry.name) -or ($entry.digest -replace '^sha256:', '') -cne $digests[$entry.name]) {
+                    return 'blocked'
                 }
             }
-            $names = if ($route -eq 'api/tags') { $json.models.name } else { $json.data.id }
-            if (@($names).Count -ne 2 -or $names -cnotcontains 'llama3.2:latest' -or
-                $names -cnotcontains 'gemma4:12b-it-qat') { return 'blocked' }
-        } finally { $response.Dispose() }
+        }
+        $names = if ($route -eq 'api/tags') { $json.models.name } else { $json.data.id }
+        if (@($names).Count -ne 2 -or $names -cnotcontains 'llama3.2:latest' -or
+            $names -cnotcontains 'gemma4:12b-it-qat') { return 'blocked' }
     }
     return 'verified'
+}
+function Set-Resident([string]$Name, [int]$Context) {
+    if ((Get-ModelGate) -ne 'verified' -or !$digests.ContainsKey($Name)) { throw 'Unverified model' }
+    # Empty generate requests load or unload only. Never send a fixture or seed an answer.
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    $body = @{model=$Name; stream=$false; keep_alive=0}
+    $reason = 'unload'
+    if ($Context) {
+        $reason = 'load'
+        $body.keep_alive = '30m'
+        $body.options = @{num_ctx=$Context}
+    }
+    $reply = Invoke-Local 'api/generate' $body
+    if ($reply.done -ne $true -or $reply.done_reason -cne $reason -or $reply.model -cne $Name) {
+        throw 'Unexpected load state'
+    }
+    if ($Context) {
+        $models = (Invoke-Local 'api/ps').models
+        if ($models.Count -ne 1 -or $models[0].name -cne $Name -or
+            ($models[0].digest -replace '^sha256:', '') -cne $digests[$Name] -or
+            $models[0].context_length -ne $Context) { throw 'Wrong resident model or context' }
+    } else {
+        Wait-For { (Invoke-Local 'api/ps').models.Count -eq 0 } 90 | Out-Null
+    }
+    Write-Host "$Name $reason context $Context verified in $($watch.ElapsedMilliseconds)ms"
+}
+function Test-Engine([string]$Mode) {
+    $env:GOLAVO_MODEL_PROBE = Get-ModelGate
+    if ($env:GOLAVO_MODEL_PROBE -ne 'verified') { throw 'Provider identity blocked' }
+    & python -I -u "$PSScriptRoot\verify-windows-engine.py" $Mode | ForEach-Object { Write-Host $_ }
+    if ($LASTEXITCODE -ne 0) { throw 'Installed engine check failed' }
 }
 function Start-LocalModels {
     if ($script:started) { throw 'Setup already attempted' }
@@ -287,11 +333,19 @@ Test-Case 'Local model control' {
     $script:recovered = $true
     Write-Host "Check again recovered two local models, enabled read and same pick in $($timer.ElapsedMilliseconds)ms"
 }
+if (!$script:recovered) { throw 'Missing readiness' }
 foreach ($depth in @('Fast','Deep analysis')) {
+    $fast = $depth -eq 'Fast'
+    $mode = if ($fast) { 'fast' } else { 'deep' }
+    $modelName = if ($fast) { 'llama3.2:latest' } else { 'gemma4:12b-it-qat' }
+    $context = if ($fast) { 10240 } else { 14336 }
+    Set-Resident $modelName $context
+    $script:pending = $false
+    $script:fresh = $false
     Test-Case "$depth installed read" {
-        if (!$script:recovered) { throw 'Missing readiness' }
         Press $depth
-        $button = if ($depth -eq 'Fast') { "Basic $([char]0xb7) model: llama3.2:latest" } else { "Advanced $([char]0xb7) model: gemma4:12b-it-qat" }
+        $tier = if ($fast) { 'Basic' } else { 'Advanced' }
+        $button = "$tier $([char]0xb7) model: $modelName"
         try {
             Find-Matching ('^' + [regex]::Escape($button) + '$') Button
             if ((Get-ModelGate) -ne 'verified') { throw 'Unverified model assignment' }
@@ -299,16 +353,33 @@ foreach ($depth in @('Fast','Deep analysis')) {
             Write-Host "$depth BLOCKED model selection or service inventory not confirmed"
             throw
         }
-        $run = if ($depth -eq 'Fast') { 'Write the read' } else { 'Run deep analysis' }
-        $limit = if ($depth -eq 'Fast') { 155 } else { 515 }
-        $model = if ($depth -eq 'Fast') { 'llama3\.2:latest' } else { 'gemma4:12b-it-qat' }
-        Wait-For { (Find-UI $run).Current.IsEnabled -and !(Test-HasLabel 'Refresh read') -and !(Test-HasLabel 'At a glance') }
+        $run = if ($fast) { 'Write the read' } else { 'Run deep analysis' }
+        $limit = if ($fast) { 155 } else { 515 }
+        $model = [regex]::Escape($modelName)
+        Wait-For {
+            (Find-UI $run).Current.IsEnabled -and !(Test-HasLabel 'Refresh read') -and
+                !(Test-HasLabel 'At a glance') -and !(Test-HasLabel 'AI unavailable') -and
+                !(Test-HasLabel 'Showing the deterministic analysis only')
+        }
         $timer = [Diagnostics.Stopwatch]::StartNew()
+        $script:pending = $true
         Press $run
-        Find-UI 'Refresh read' $limit
+        $script:lookup = 'read completion'
+        $state = Wait-For {
+            if (Test-HasLabel 'Refresh read') { return 'ready' }
+            if ((Test-HasLabel 'Showing the deterministic analysis only') -or (Test-HasLabel 'AI unavailable')) {
+                if (Test-HasLabel 'provider call timed out') { return 'provider timeout' }
+                return 'fallback'
+            }
+            Start-Sleep -Milliseconds 750
+        } $limit
         $elapsed = $timer.ElapsedMilliseconds
+        $script:pending = $false
+        Write-Host "$depth UI $state after ${elapsed}ms"
+        if ($state -ne 'ready' -or $elapsed -gt $limit * 1000) { throw 'No fresh read in time' }
         Find-Matching "^ollama . $model . prompt "
         if ((Test-HasLabel 'cached') -or (Get-ModelGate) -ne 'verified') { throw 'Unverified read' }
+        $script:fresh = $true
         Write-Host "$depth fresh UI read with $button after ${elapsed}ms"
         Find-UI 'The match story'
         $header = Find-UI 'At a glance'
@@ -332,7 +403,15 @@ foreach ($depth in @('Fast','Deep analysis')) {
         $script:paired++
         Write-Host "$depth paired header assertion observed, one engine pick Aston Villa before the match story"
     }
+    if ($script:pending) { throw 'Ambiguous UI state. Stop further inference.' }
+    if (!$script:fresh) {
+        Set-Resident $modelName 0
+        Set-Resident $modelName $context
+    }
+    Test-Case "$depth separate installed engine" { Test-Engine $mode }
+    Set-Resident $modelName 0
 }
+Test-Case 'Cancellation after timed reads' { Test-Engine 'cancel' }
 
 Test-Case 'Owned engine stop and visible recovery guidance' {
     Press $settings
@@ -365,11 +444,19 @@ Write-Host 'Closed twice with synthetic ledger marker intact'
     $script:incomplete = $true
     Write-Host "UI check interrupted at line $($_.InvocationInfo.ScriptLineNumber) ($($_.Exception.GetType().Name))"
 }
-# A UI lookup failure must not prevent independent testing of the installed engine.
-if (!$script:started) { Start-LocalModels }
-$env:GOLAVO_MODEL_PROBE = Get-ModelGate
-if ($env:GOLAVO_MODEL_PROBE -ne 'verified') { throw 'Provider identity blocked' }
-& python -I -u "$PSScriptRoot\verify-windows-engine.py"
-if ($LASTEXITCODE -eq 3) { throw 'Model checks blocked. No Windows release acceptance.' }
-if ($LASTEXITCODE -ne 0 -or $script:incomplete -or $script:paired -ne 2 -or (Get-ModelGate) -ne 'verified') { throw 'Incomplete supplemental checks' }
+# Emit only allowlisted numeric runtime counters. Never print provider logs.
+foreach ($log in @('stderr','stdout')) {
+    foreach ($line in (Get-Content -LiteralPath "$runtime\$log.log" -ErrorAction SilentlyContinue)) {
+        if ($line -match 'n_threads = (\d+) \(n_threads_batch = (\d+)\)') {
+            Write-Host "Runtime threads $($Matches[1]) batch $($Matches[2])"
+        } elseif ($line -match 'print_timing:.*?(prompt eval|eval) time =\s*([\d.]+) ms /\s*(\d+) tokens') {
+            Write-Host "Runtime $($Matches[1]) $($Matches[2])ms for $($Matches[3]) tokens"
+        } elseif ($line -match 'print_timing:.*prompt processing, n_tokens =\s*(\d+).*t =\s*([\d.]+) s') {
+            Write-Host "Runtime prompt $($Matches[1]) tokens in $($Matches[2])s"
+        } elseif ($line -match 'print_timing:.*n_gen =\s*(\d+), tg =\s*([\d.]+) t/s') {
+            Write-Host "Runtime generated $($Matches[1]) tokens at $($Matches[2]) tokens/s"
+        }
+    }
+}
+if ($script:incomplete -or $script:paired -ne 2 -or (Get-ModelGate) -ne 'verified') { throw 'Incomplete supplemental checks' }
 Write-Host 'Supplementary observations only. Private case review is required.'

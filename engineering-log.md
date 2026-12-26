@@ -1,5 +1,23 @@
 # Engineering maintenance log
 
+## 2026-12-26 — Separate model load time from Windows read time
+
+**IN_PROGRESS** · CAPO `T17747832247` resumes P6b after the
+[previous two jobs](https://github.com/udhawan97/Golavo/actions/runs/51917860081)
+missed both installed verdicts. The prior claim was released on
+[#174](https://github.com/udhawan97/Golavo/pull/174). The test branch
+`chore/verify-windows-17747832247` starts at
+`cdac4c8fe1de564f9cc4bc807499dc75f08f116c`. Keep the signed installers
+from `a180073f1a8d92101820ce17ef7921e4882afc08` unchanged.
+
+Run the one-use workflow and setup script on two fresh Windows VMs.
+The PowerShell test loads each model without sending the match, then
+times the installed UI. The Python check uses a separate ledger and
+the resident model, which may reuse a prompt prefix. Cancel only after
+the timed reads. Keep the app deadlines and all six open cases. A warm
+result applies only to that configuration. Keep this branch out of main.
+Record the final evidence and decision on #174. On failure keep v0.20.0.
+
 ## 2026-12-26 — Exercise local AI on both Windows installers
 
 **IN_PROGRESS** · CAPO `O17747832247` resumes P6b after the previous

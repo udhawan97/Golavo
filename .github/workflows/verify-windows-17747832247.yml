@@ -12,7 +12,7 @@ jobs:
     if: >-
       github.repository == 'udhawan97/Golavo' && github.actor == 'udhawan97' &&
       github.run_attempt == '1' && github.event.repository.private == false &&
-      github.event.before == 'b19a2f239b5132f4e997b5bb510c1b2841c96079' && !github.event.forced
+      github.event.before == 'cdac4c8fe1de564f9cc4bc807499dc75f08f116c' && !github.event.forced
     runs-on: windows-latest
     timeout-minutes: 45
     strategy:

@@ -22,7 +22,8 @@ def check(ok, step):
         raise RuntimeError(step)
 
 
-def exercise(api, start, gate):
+def exercise(api, start, gate, selection="all"):
+    check(selection in (*MODELS, "cancel", "all"), "unknown check")
     for path, field, value in [
         ("/health", "app", "golavo"),
         ("/api/v1/status", "index_state", "ready"),
@@ -74,8 +75,9 @@ def exercise(api, start, gate):
     ):
         print("Model inventory absent or inconsistent. Generation BLOCKED")
         return False
-    if names:
-        # A slow Deep request must not suppress the separate cancellation check.
+    if selection == "cancel" and not names:
+        return False
+    if names and selection in ("cancel", "all"):
         job = "cl-win-" + secrets.token_hex(6)
         path = "/api/v1/ai/jobs/" + job
         state = api(
@@ -98,13 +100,18 @@ def exercise(api, start, gate):
             "cancel recovery",
         )
         print("Running job cancelled, still cancelled after 5s with forecast intact")
+        if selection == "cancel":
+            return True
+    requested = MODELS if selection == "all" else {selection: MODELS[selection]}
     completed = 0
-    for depth, model in MODELS.items():
+    for depth, model in requested.items():
         request = dict(
             provider="ollama", model=model, depth=depth, allow_research=False, refresh=True
         )
         t = time.monotonic()
         result = api(endpoint, request)
+        elapsed = time.monotonic() - t
+        print(f"{depth} installed engine narrative endpoint returned in {elapsed:.2f}s")
         check(not result["web_sources"] and not result["cached"], "unexpected research or cache")
         check(api(MATCH + "/analysis") == baseline, "forecast changed")
         if not names:
@@ -112,12 +119,18 @@ def exercise(api, start, gate):
             print(depth, "unavailable fallback preserved the forecast. Generation BLOCKED")
             continue
         if result["status"] != "ok" or not result["narration"]:
-            print(f"{depth} missing fresh narration after {time.monotonic() - t:.2f}s")
+            if "provider call timed out" in result.get("notes", []):
+                cause = "provider timeout"
+            elif (result.get("reason") or "").startswith("AI output could not be verified"):
+                cause = "output rejected"
+            else:
+                cause = "other fallback"
+            print(f"{depth} missing fresh narration ({cause})")
             continue
         check(result["model"] == model, "model changed")
-        print(f"{depth} fresh result from {model} in {time.monotonic() - t:.2f}s, forecast intact")
+        print(f"{depth} fresh result from {model}, forecast intact")
         completed += 1
-    return completed == len(MODELS)
+    return completed == len(requested)
 
 
 def main():
@@ -173,9 +186,9 @@ def main():
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    both = exercise(api, start, os.environ["GOLAVO_MODEL_PROBE"])
+    passed = exercise(api, start, os.environ["GOLAVO_MODEL_PROBE"], sys.argv[1])
     check(process.poll() is None, "sidecar exited prematurely")
-    return 0 if both else 3
+    return 0 if passed else 3
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ import time
 import zipfile
 from pathlib import Path
 
-BASE = "b19a2f239b5132f4e997b5bb510c1b2841c96079"
+BASE = "cdac4c8fe1de564f9cc4bc807499dc75f08f116c"
 REF = "refs/heads/chore/verify-windows-17747832247"
 CLI = "https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-windows-amd64.zip"
 CLI_SHA = "29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891"
