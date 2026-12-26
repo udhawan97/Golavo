@@ -1,0 +1,56 @@
+name: Golavo 0.21.0 supplemental Windows checks
+on:
+  push:
+    branches: [chore/verify-windows-17747832247]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  installed:
+    if: github.repository == 'udhawan97/Golavo' && github.actor == 'udhawan97' && github.run_attempt == '1'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        installer: [msi, nsis]
+    env:
+      INSTALLER: ${{ matrix.installer }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the frozen dispatch and retrieve one direct installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=repos/udhawan97/Golavo
+          source=a180073f1a8d92101820ce17ef7921e4882afc08
+          digest=3e88c21a6a5c3d86f93cd54bfa447669eb9f2511e4d55871fb168ee30e8ff62f
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "$repo/branches/main" --jq .commit.sha)" = "$source"
+          runs="$repo/actions/workflows/release.yml/runs?branch=main&event=workflow_dispatch&per_page=1"
+          test "$(gh api "$runs" --jq '.workflow_runs[0] | [.id,.run_attempt,.head_sha,.conclusion] | @tsv')" = "$(printf '51531056398\t1\t%s\tsuccess' "$source")"
+          artifact="$repo/actions/artifacts/17747832247"
+          test "$(gh api "$artifact" --jq '[.workflow_run.id,.workflow_run.head_sha,.expired,.digest] | @tsv')" = "$(printf '51531056398\t%s\tfalse\tsha256:%s' "$source" "$digest")"
+          cd "$RUNNER_TEMP"
+          gh api "$artifact/zip" > candidate.zip
+          echo "$digest  candidate.zip" | sha256sum --check
+          # GitHub artifact transport only. Install the signed EXE/MSI directly.
+          python -I - <<'PY'
+          import os, zipfile
+          suffix = {"nsis": "-setup.exe", "msi": "_en-US.msi"}[os.environ["INSTALLER"]]
+          name = "Golavo_0.21.0_x64" + suffix
+          with zipfile.ZipFile("candidate.zip") as archive:
+              if len(set(archive.namelist())) != 14 or len(archive.infolist()) != 14:
+                  raise SystemExit("Unexpected inventory")
+              with open(name, "xb") as installer:
+                  installer.write(archive.read(name))
+          PY
+      - name: Exercise the installed app and engine on this disposable VM
+        shell: powershell
+        run: .\scripts\verify-windows-17747832247.ps1

@@ -1,0 +1,288 @@
+# Only for two fresh GitHub-hosted VMs. No official acceptance forms are written.
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+$ref = 'refs/heads/chore/verify-windows-17747832247'
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
+    $env:RUNNER_OS -ne 'Windows' -or $env:OS -ne 'Windows_NT' -or
+    $env:GITHUB_REPOSITORY -cne 'udhawan97/Golavo' -or $env:GITHUB_ACTOR -cne 'udhawan97' -or
+    $env:GITHUB_EVENT_NAME -ne 'push' -or $env:GITHUB_REF -cne $ref -or $env:GITHUB_RUN_ATTEMPT -ne '1' -or
+    $env:GITHUB_WORKFLOW_REF -cne "udhawan97/Golavo/.github/workflows/verify-windows-17747832247.yml@$ref" -or
+    $env:INSTALLER -cnotin @('nsis','msi')) { throw 'Wrong verification context' }
+
+$msi = $env:INSTALLER -eq 'msi'
+$expected = if ($msi) { '6ef1a64e54a44bda2980bb74303bb90bba1c4c1d149f1cd03e9670a4cf048524' }
+            else { 'e179bbae29c323ae05d87e2523191ee2abaa189d9dbd1eb1dfe148ecd3ae9450' }
+$suffix = if ($msi) { '_en-US.msi' } else { '-setup.exe' }
+$file = Get-Item -LiteralPath "$env:RUNNER_TEMP\Golavo_0.21.0_x64$suffix"
+if ($file.LinkType -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne $expected) {
+    throw 'Installer digest mismatch'
+}
+Write-Host "Verified artifact 17747832247 $env:INSTALLER $expected on $env:GITHUB_SHA"
+$data = "$env:LOCALAPPDATA\com.golavo.app"
+$ready = "$data\launched-ok"
+$target = if ($msi) { "$env:ProgramFiles\Golavo" } else { "$env:LOCALAPPDATA\Golavo" }
+$sidecar = "$target\golavo-sidecar.exe"
+foreach ($path in @($data,"$env:APPDATA\com.golavo.app","$env:LOCALAPPDATA\Golavo","$env:ProgramFiles\Golavo")) {
+    if (Test-Path -LiteralPath $path) { throw 'Not a clean VM' }
+}
+if (Get-Process -Name Golavo,golavo-desktop,golavo-sidecar -ErrorAction SilentlyContinue) {
+    throw 'Unexpected existing app'
+}
+
+$env:GOLAVO_NO_RESEARCH = '1'
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:11434/v1'
+$env:NO_PROXY = '*'
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--force-renderer-accessibility --disable-background-networking --no-proxy-server'
+$webviews = @(Get-ChildItem -Path "$env:ProgramFiles\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe",
+    "$([Environment]::GetFolderPath('ProgramFilesX86'))\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe" -File -ErrorAction SilentlyContinue)
+if (!$webviews.Count) { throw 'WebView2 prerequisite missing' }
+$msiexec = "$env:SystemRoot\System32\msiexec.exe"
+$programs = @($file.FullName,$msiexec,"$env:SystemRoot\SysWOW64\msiexec.exe",
+    "$target\golavo-desktop.exe","$target\Golavo.exe",$sidecar) + $webviews.FullName
+$listeners = @(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq 11434 })
+if ($listeners.Count) {
+    $ollama = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe"
+    if ($listeners.Count -ne 1 -or $listeners[0].LocalAddress -ne '127.0.0.1' -or
+        (Get-Process -Id $listeners[0].OwningProcess).Path -ne $ollama) { throw 'Unrecognized model endpoint' }
+    $programs += $ollama
+} else {
+    # Keep this port unlistened to for both unavailable-provider checks.
+    $reserved = [Net.Sockets.Socket]::new([Net.Sockets.AddressFamily]::InterNetwork, [Net.Sockets.SocketType]::Stream, [Net.Sockets.ProtocolType]::Tcp)
+    $reserved.ExclusiveAddressUse = $true
+    $reserved.Bind([Net.IPEndPoint]::new([Net.IPAddress]::Loopback,11434))
+    Write-Host "No local Ollama listener on port 11434"
+}
+# Add only outbound denies. Leave the runner agent and the machine defaults alone.
+if ((Get-Service MpsSvc).Status -ne 'Running' -or
+    @(Get-NetFirewallProfile -PolicyStore ActiveStore | Where-Object { $_.Enabled -ne 'True' }).Count) {
+    throw 'Windows Firewall not active for every profile'
+}
+$nonlocal = @('0.0.0.0-126.255.255.255','128.0.0.0-255.255.255.255','::2-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff')
+foreach ($program in $programs) {
+    $id = 'golavo-' + [guid]::NewGuid()
+    New-NetFirewallRule -Name $id -DisplayName $id -Profile Any -Direction Outbound -Action Block -Program $program -RemoteAddress $nonlocal | Out-Null
+    $rule = Get-NetFirewallRule -PolicyStore ActiveStore -Name $id
+    $addresses = ($rule | Get-NetFirewallAddressFilter).RemoteAddress
+    if ($rule.Enabled -ne 'True' -or $rule.Action -ne 'Block' -or $rule.Direction -ne 'Outbound' -or
+        ($rule | Get-NetFirewallApplicationFilter).Program -ne $program -or (Compare-Object $nonlocal $addresses)) {
+        throw 'Could not verify network isolation'
+    }
+}
+Write-Host 'Verified outbound blocks for installers, app, WebView2 and engine'
+if ($msi) {
+    $install = Start-Process $msiexec -ArgumentList ('/i "' + $file.FullName + '" /qn /norestart') -PassThru -Wait
+} else {
+    $install = Start-Process $file.FullName -ArgumentList '/S' -PassThru -Wait
+}
+if ($install.ExitCode -ne 0) { throw 'Clean installation failed' }
+$apps = @(Get-ChildItem -LiteralPath $target -File | Where-Object { $_.Name -in @('golavo-desktop.exe','Golavo.exe') })
+if ($apps.Count -ne 1 -or $apps[0].VersionInfo.ProductVersion -notmatch '^0\.21\.0(\.0)?$' -or
+    !(Test-Path -LiteralPath $sidecar -PathType Leaf) -or (Test-Path -LiteralPath $ready)) {
+    throw 'Installed product mismatch or not a first launch'
+}
+Write-Host 'Clean install found v0.21.0 and packaged sidecar'
+
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+$script:incomplete = $false
+$script:paired = $false
+$homeLink = "Golavo $([char]0x2014) home"
+$settings = "Settings $([char]0x2014) about & updates"
+$matchPattern = '^Aston Villa versus Leeds United, English Premier League, (upcoming, )?26 Dec 2026\b'
+function Wait-For([scriptblock]$Probe, [int]$Seconds = 20) {
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $result = & $Probe
+        if ($result) { return $result }
+        Start-Sleep -Milliseconds 250
+    } while ($watch.Elapsed.TotalSeconds -lt $Seconds)
+    throw 'Required state not observed'
+}
+function Find-UI([string]$Name, [int]$Seconds = 20, $Root = $document) {
+    $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $Name)
+    Wait-For { $Root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition) } $Seconds
+}
+function Find-Matching([string]$Pattern, [string]$Type = 'Text') {
+    $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::$Type)
+    Wait-For {
+        foreach ($node in $document.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)) {
+            if ($node.Current.Name -match $Pattern) { return $node }
+        }
+    }
+}
+function Press([string]$Name, $Root = $document) {
+    $element = Find-UI $Name -Root $Root
+    if (!$element.Current.IsEnabled) { throw 'Disabled control' }
+    $element.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+function Test-Case([string]$Name, [scriptblock]$Probe) {
+    try {
+        & $Probe | Out-Null
+        Write-Host "$Name observed at $($clock.ElapsedMilliseconds)ms since launch"
+    } catch {
+        $script:incomplete = $true
+        Write-Host "$Name UNCONFIRMED at line $($_.InvocationInfo.ScriptLineNumber) ($($_.Exception.GetType().Name))"
+    }
+}
+function Get-ModelGate {
+    if (!$listeners.Count) { return 'absent' }
+    # The UI inventories /api/tags, the engine may substitute from /v1/models.
+    foreach ($route in @('api/tags','v1/models')) {
+        $request = [Net.WebRequest]::Create("http://127.0.0.1:11434/$route")
+        $request.Proxy = $null
+        $request.AllowAutoRedirect = $false
+        $request.Timeout = 5000
+        $response = $request.GetResponse()
+        try {
+            if ([int]$response.StatusCode -ne 200) { throw 'Model inventory unavailable' }
+            $reader = [IO.StreamReader]::new($response.GetResponseStream())
+            $json = $reader.ReadToEnd() | ConvertFrom-Json
+            $names = if ($route -eq 'api/tags') { $json.models.name } else { $json.data.id }
+            if (@($names).Count -ne 2 -or $names -cnotcontains 'llama3.2:latest' -or
+                $names -cnotcontains 'gemma4:12b-it-qat') { return 'blocked' }
+        } finally { $response.Dispose() }
+    }
+    return 'verified'
+}
+function Start-Installed {
+    $script:clock = [Diagnostics.Stopwatch]::StartNew()
+    $script:app = Start-Process $apps[0].FullName -PassThru
+    Wait-For { $app.Refresh(); !$app.HasExited -and $app.MainWindowHandle -ne 0 -and (Test-Path -LiteralPath $ready) } 130 | Out-Null
+    $script:window = [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+    if ($window.Current.ProcessId -ne $app.Id -or $app.Path -ne $apps[0].FullName) { throw 'Wrong app' }
+    Write-Host "Window and launch marker at $($clock.ElapsedMilliseconds)ms"
+    $isDoc = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Document)
+    $script:document = Wait-For { $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $isDoc) } 45
+}
+function Close-Installed {
+    if (!$app.CloseMainWindow() -or !$app.WaitForExit(45000)) { throw 'Clean close failed' }
+    if ([IO.File]::ReadAllText($marker) -ne $fixture) { throw 'Ledger marker lost' }
+}
+
+try {
+Start-Installed
+$fixture = [guid]::NewGuid().ToString()
+$marker = "$data\ledger\acceptance-marker.txt"
+[IO.File]::WriteAllText($marker, $fixture)
+Test-Case 'Usable first window and league navigation' {
+    Find-UI $settings 45
+    try { $tour = Find-UI 'Skip tour' 2 } catch { $tour = $null }
+    if ($tour) { Press 'Skip tour' }
+    Press 'Premier League desk'
+    Find-UI 'Show probabilities' 45
+}
+Test-Case 'Offline gameweek controls' {
+    Press 'Show probabilities'
+    Find-UI 'Hide probabilities'
+    Press 'League table'
+    Find-UI 'Pts'
+    Press 'Fixtures'
+}
+Test-Case 'Offline update error and dismissal' {
+    Press $settings
+    Press 'Check now'
+    Find-UI "Couldn$([char]0x2019)t reach GitHub" 60
+    Find-UI 'Try again'
+    Press 'Close' (Find-UI 'Software Update')
+    Press $homeLink
+    Find-UI 'Premier League desk'
+}
+
+Test-Case 'Pinned fixture and deterministic pick' {
+    Press $homeLink
+    # The schedule rotates after kickoff. Look up the fixture in the frozen index.
+    Press 'Search matches'
+    $edit = Find-Matching '^Search matches$' Edit
+    $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Aston Villa Leeds')
+    $link = Find-Matching $matchPattern Hyperlink
+    $link.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Find-UI 'Aston Villa to win' 45
+    Find-UI 'AI Analyst Read'
+}
+Test-Case 'Local model control' {
+    Find-UI 'Aston Villa to win'
+    $provider = Find-Matching '^AI provider$' ComboBox
+    $provider.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+    $option = Find-Matching "^Local $([char]0xb7) Ollama$" ListItem
+    $option.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    if (!$listeners.Count) {
+        Find-Matching 'Ollama is not reachable'
+        Find-UI 'Local AI not ready'
+        Find-UI 'Check again'
+        Find-UI 'Aston Villa to win'
+        Write-Host 'Unavailable local AI leaves the engine verdict visible'
+        return
+    }
+    foreach ($depth in @('Fast','Deep analysis')) {
+        Press $depth
+        $button = if ($depth -eq 'Fast') { "Basic $([char]0xb7) model: llama3.2:latest" } else { "Advanced $([char]0xb7) model: gemma4:12b-it-qat" }
+        try {
+            Find-Matching ('^' + [regex]::Escape($button) + '$') Button
+            if ((Get-ModelGate) -ne 'verified') { throw 'Unverified model assignment' }
+        } catch {
+            Write-Host "$depth BLOCKED model selection or service inventory not confirmed"
+            throw
+        }
+        if ($depth -eq 'Fast') { Press 'Write the read' } else { Press 'Run deep analysis' }
+        $model = if ($depth -eq 'Fast') { 'llama3\.2:latest' } else { 'gemma4:12b-it-qat' }
+        Find-UI 'Refresh read' 420
+        Find-Matching "^ollama . $model . prompt "
+        Find-UI 'The match story'
+        $header = Find-UI 'At a glance'
+        Find-UI 'Aston Villa to win'
+        # Require the entire accessible verdict region, not an isolated mention in the story.
+        $walker = [Windows.Automation.TreeWalker]::ControlViewWalker
+        $region = $header
+        for ($i = 0; $i -lt 5; $i++) {
+            $next = $walker.GetNextSibling($region)
+            if ($region.Current.Name -eq 'At a glance' -and $next -and $next.Current.Name -eq 'The match story') { break }
+            $region = $walker.GetParent($region)
+        }
+        if ($i -eq 5) { throw 'Unverified verdict region' }
+        $items = $region.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
+        $labels = @($items | ForEach-Object { $_.Current.Name } | Where-Object { $_ })
+        $picks = @($labels | Where-Object { $_ -like 'Engine pick:*' })
+        if ($picks.Count -ne 1 -or $picks[0] -ne 'Engine pick: Aston Villa' -or
+            $labels -notcontains 'Aston Villa versus Leeds United' -or $labels -notcontains 'leading outcome' -or
+            $labels -contains 'Draw' -or $labels -notcontains 'At a glance' -or
+            ($labels -join '|') -notmatch '\|Engine pick\|Aston Villa\|leading outcome$') { throw 'Unverified header' }
+        Write-Host "$depth paired header assertion observed"
+    }
+    $script:paired = $true
+}
+
+Test-Case 'Owned engine stop and visible recovery guidance' {
+    Press $settings
+    Find-UI 'Check now'
+    $children = @(Get-CimInstance Win32_Process -Filter "Name='golavo-sidecar.exe'" | Where-Object { $_.ExecutablePath -eq $sidecar })
+    $direct = @($children | Where-Object { $_.ParentProcessId -eq $app.Id })
+    if ($direct.Count -ne 1) { throw 'No unique owned sidecar' }
+    $workers = @($children | Where-Object { $_.ParentProcessId -eq $direct[0].ProcessId })
+    if ($workers.Count -gt 1) { throw 'Unexpected process tree' }
+    $child = if ($workers.Count) { $workers[0] } else { $direct[0] }
+    $process = Get-Process -Id $child.ProcessId
+    if ($process.Path -ne $sidecar -or $process.StartTime -lt $app.StartTime) { throw 'Unexpected worker' }
+    $process.Kill()
+    if (!$process.WaitForExit(10000)) { throw 'Worker did not exit' }
+    Press $homeLink
+    Press 'Premier League desk'
+    Find-Matching 'quit and reopen Golavo'
+}
+Close-Installed
+Move-Item -LiteralPath $ready -Destination "$env:RUNNER_TEMP\first-launch-ok"
+Start-Installed
+Test-Case 'Relaunch and recovery' {
+    Press 'Premier League desk'
+    Find-UI 'Show probabilities' 45
+}
+Close-Installed
+Write-Host 'Closed twice with synthetic ledger marker intact'
+
+} catch {
+    $script:incomplete = $true
+    Write-Host "UI check interrupted at line $($_.InvocationInfo.ScriptLineNumber) ($($_.Exception.GetType().Name))"
+}
+try { $env:GOLAVO_MODEL_PROBE = Get-ModelGate } catch { $env:GOLAVO_MODEL_PROBE = 'blocked' }
+& python -I -u "$PSScriptRoot\verify-windows-engine.py"
+if ($LASTEXITCODE -eq 3) { throw 'Model checks blocked. No Windows release acceptance.' }
+if ($LASTEXITCODE -ne 0 -or $script:incomplete -or !$script:paired) { throw 'Incomplete supplemental checks' }
+Write-Host 'Supplementary observations only. Private case review is required.'

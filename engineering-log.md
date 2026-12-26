@@ -1,5 +1,21 @@
 # Engineering maintenance log
 
+## 2026-12-26 — Check the installed Windows app on two disposable machines
+
+**IN_PROGRESS** · CAPO `W17747832247` continues P6b for
+[#174](https://github.com/udhawan97/Golavo/pull/174) on
+`chore/verify-windows-17747832247` from
+`a180073f1a8d92101820ce17ef7921e4882afc08`.
+[Both installer drills](https://github.com/udhawan97/Golavo/actions/runs/51531056398)
+checked upgrades and rollback. We still need evidence from the installed
+controls and models. Two four-role plan rounds called for a real control
+after launch, separate engine timings and a check of the full AI verdict
+for Aston Villa against Leeds in each mode.
+
+Run only the test branch against artifact `17747832247`. Do not merge it.
+Keep v0.20.0 current and leave incomplete cases open. Read the linked PR
+for the final job results, remaining gates and claim status.
+
 ## 2026-12-23 — Keep the engine pick consistent in AI reads
 
 **IN_PROGRESS** · CAPO `6FGvdX` continues P6b on `fix/engine-verdict`
