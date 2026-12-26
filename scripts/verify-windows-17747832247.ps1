@@ -136,7 +136,7 @@ function Press([string]$Name, $Root = $document) {
     if (!$element.Current.IsEnabled) { throw 'Disabled control' }
     # Expandable and pressed buttons do not always support Invoke. Act just once.
     $action = $null
-    if ($Name -eq 'Show probabilities' -and
+    if ($Name -in @('Show probabilities','What happened') -and
         $element.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$action)) {
         $action.Expand()
     } elseif ($stateful -and $element.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$action)) {
@@ -367,10 +367,21 @@ foreach ($depth in @('Fast','Deep analysis')) {
         $script:lookup = 'read completion'
         $state = Wait-For {
             if (Test-HasLabel 'Refresh read') { return 'ready' }
-            if ((Test-HasLabel 'Showing the deterministic analysis only') -or (Test-HasLabel 'AI unavailable')) {
-                if (Test-HasLabel 'provider call timed out') { return 'provider timeout' }
-                return 'fallback'
+            # A lost connection has the same heading as a completed fallback.
+            if (Test-HasLabel 'Showing the deterministic analysis only') {
+                if (Test-HasLabel 'AI output could not be verified against the sealed numbers; showing the local forecast only.') {
+                    return 'output rejected'
+                }
+                if (Test-HasLabel 'The AI provider could not be reached or timed out; showing the local forecast only.') {
+                    if (Test-HasLabel 'What happened') {
+                        try { Press 'What happened' } catch { return 'provider unavailable or timed out' }
+                    }
+                    if (Test-HasLabel 'provider call timed out') { return 'provider timeout' }
+                    return 'provider unavailable or timed out'
+                }
+                throw 'Unconfirmed job state'
             }
+            if (Test-HasLabel 'AI unavailable') { throw 'Unconfirmed job state' }
             Start-Sleep -Milliseconds 750
         } $limit
         $elapsed = $timer.ElapsedMilliseconds
