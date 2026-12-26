@@ -9,9 +9,12 @@ permissions:
 
 jobs:
   installed:
-    if: github.repository == 'udhawan97/Golavo' && github.actor == 'udhawan97' && github.run_attempt == '1'
+    if: >-
+      github.repository == 'udhawan97/Golavo' && github.actor == 'udhawan97' &&
+      github.run_attempt == '1' && github.event.repository.private == false &&
+      github.event.before == 'b19a2f239b5132f4e997b5bb510c1b2841c96079' && !github.event.forced
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -51,6 +54,10 @@ jobs:
               with open(name, "xb") as installer:
                   installer.write(archive.read(name))
           PY
+      - name: Prepare the pinned CPU runtime and two public models on this fresh VM
+        shell: powershell
+        timeout-minutes: 15
+        run: python -I -u scripts/provision-windows-17747832247.py
       - name: Exercise the installed app and engine on this disposable VM
         shell: powershell
         run: .\scripts\verify-windows-17747832247.ps1

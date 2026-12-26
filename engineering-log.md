@@ -1,5 +1,20 @@
 # Engineering maintenance log
 
+## 2026-12-26 — Exercise local AI on both Windows installers
+
+**IN_PROGRESS** · CAPO `O17747832247` resumes P6b after the previous
+[handoff](https://github.com/udhawan97/Golavo/pull/174) released its claim.
+Use `chore/verify-windows-17747832247` from
+`b19a2f239b5132f4e997b5bb510c1b2841c96079` only. The source remains
+`a180073f1a8d92101820ce17ef7921e4882afc08`.
+
+The owner requested a one-time Ollama setup on two free disposable
+Windows VMs. Verify the runtime and both public models before the offline
+test. Check unavailable service, recovery, cancellation, fresh Fast and
+Deep results, and both verdicts on each installed package. Keep the
+checks separate if a read fails. Do not merge this branch or publish
+without full acceptance. See the linked handoff for the final decision.
+
 ## 2026-12-26 — Check the installed Windows app on two disposable machines
 
 **IN_PROGRESS** · CAPO `W17747832247` continues P6b for

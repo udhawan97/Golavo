@@ -74,7 +74,31 @@ def exercise(api, start, gate):
     ):
         print("Model inventory absent or inconsistent. Generation BLOCKED")
         return False
-    ready = []
+    if names:
+        # A slow Deep request must not suppress the separate cancellation check.
+        job = "cl-win-" + secrets.token_hex(6)
+        path = "/api/v1/ai/jobs/" + job
+        state = api(
+            endpoint,
+            dict(
+                provider="ollama",
+                model=MODELS["fast"],
+                depth="fast",
+                allow_research=False,
+                refresh=True,
+                job_id=job,
+                async_job=True,
+            ),
+            expected=202,
+        )
+        check(state["state"] == "running" and api(path + "/cancel", {})["cancelled"], "cancel")
+        time.sleep(5)
+        check(
+            api(path)["state"] == "cancelled" and api(MATCH + "/analysis") == baseline,
+            "cancel recovery",
+        )
+        print("Running job cancelled, still cancelled after 5s with forecast intact")
+    completed = 0
     for depth, model in MODELS.items():
         request = dict(
             provider="ollama", model=model, depth=depth, allow_research=False, refresh=True
@@ -87,24 +111,13 @@ def exercise(api, start, gate):
             check(result["status"] == "unavailable" and not result["narration"], "unsafe fallback")
             print(depth, "unavailable fallback preserved the forecast. Generation BLOCKED")
             continue
-        check(
-            result["status"] == "ok" and result["model"] == model and result["narration"],
-            "generation",
-        )
-        print(f"{depth} fresh engine result in {time.monotonic() - t:.2f}s, forecast intact")
-        ready.append(request)
-    if ready:
-        job = "cl-win-" + secrets.token_hex(6)
-        path = "/api/v1/ai/jobs/" + job
-        state = api(endpoint, dict(ready[0], job_id=job, async_job=True), expected=202)
-        check(state["state"] == "running" and api(path + "/cancel", {})["cancelled"], "cancel")
-        time.sleep(5)
-        check(
-            api(path)["state"] == "cancelled" and api(MATCH + "/analysis") == baseline,
-            "cancel recovery",
-        )
-        print("Engine cancellation and recovery verified")
-    return len(ready) == len(MODELS)
+        if result["status"] != "ok" or not result["narration"]:
+            print(f"{depth} missing fresh narration after {time.monotonic() - t:.2f}s")
+            continue
+        check(result["model"] == model, "model changed")
+        print(f"{depth} fresh result from {model} in {time.monotonic() - t:.2f}s, forecast intact")
+        completed += 1
+    return completed == len(MODELS)
 
 
 def main():

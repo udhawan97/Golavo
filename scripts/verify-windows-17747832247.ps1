@@ -39,19 +39,27 @@ if (!$webviews.Count) { throw 'WebView2 prerequisite missing' }
 $msiexec = "$env:SystemRoot\System32\msiexec.exe"
 $programs = @($file.FullName,$msiexec,"$env:SystemRoot\SysWOW64\msiexec.exe",
     "$target\golavo-desktop.exe","$target\Golavo.exe",$sidecar) + $webviews.FullName
-$listeners = @(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq 11434 })
-if ($listeners.Count) {
-    $ollama = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe"
-    if ($listeners.Count -ne 1 -or $listeners[0].LocalAddress -ne '127.0.0.1' -or
-        (Get-Process -Id $listeners[0].OwningProcess).Path -ne $ollama) { throw 'Unrecognized model endpoint' }
-    $programs += $ollama
-} else {
-    # Keep this port unlistened to for both unavailable-provider checks.
-    $reserved = [Net.Sockets.Socket]::new([Net.Sockets.AddressFamily]::InterNetwork, [Net.Sockets.SocketType]::Stream, [Net.Sockets.ProtocolType]::Tcp)
-    $reserved.ExclusiveAddressUse = $true
-    $reserved.Bind([Net.IPEndPoint]::new([Net.IPAddress]::Loopback,11434))
-    Write-Host "No local Ollama listener on port 11434"
-}
+$runtime = "$env:RUNNER_TEMP\golavo-ollama"
+$ollama = "$runtime\ollama.exe"
+$env:OLLAMA_MODELS = "$runtime\models"
+$env:OLLAMA_HOST = '127.0.0.1:11434'
+$env:OLLAMA_NO_CLOUD = '1'
+$env:OLLAMA_NOPRUNE = '1'
+$env:OLLAMA_NUM_PARALLEL = '1'
+$env:OLLAMA_MAX_LOADED_MODELS = '1'
+$runtimeExes = @(Get-ChildItem -LiteralPath $runtime -Filter '*.exe' -File -Recurse)
+if ($runtimeExes.FullName -notcontains $ollama -or
+    $runtimeExes.FullName -notcontains "$runtime\lib\ollama\llama-server.exe") { throw 'Incomplete setup' }
+$programs += $runtimeExes.FullName
+$script:service = $null
+$script:started = $false
+$script:recovered = $false
+if (@(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq 11434 }).Count -or
+    (Get-Process -Name ollama -ErrorAction SilentlyContinue)) { throw 'Unexpected local server' }
+# Reserve an unlistened loopback endpoint until the unavailable state is observed.
+$reserved = [Net.Sockets.Socket]::new([Net.Sockets.AddressFamily]::InterNetwork, [Net.Sockets.SocketType]::Stream, [Net.Sockets.ProtocolType]::Tcp)
+$reserved.ExclusiveAddressUse = $true
+$reserved.Bind([Net.IPEndPoint]::new([Net.IPAddress]::Loopback,11434))
 # Add only outbound denies. Leave the runner agent and the machine defaults alone.
 if ((Get-Service MpsSvc).Status -ne 'Running' -or
     @(Get-NetFirewallProfile -PolicyStore ActiveStore | Where-Object { $_.Enabled -ne 'True' }).Count) {
@@ -68,7 +76,7 @@ foreach ($program in $programs) {
         throw 'Could not verify network isolation'
     }
 }
-Write-Host 'Verified outbound blocks for installers, app, WebView2 and engine'
+Write-Host 'Verified outbound blocks for installers, app, WebView2, engine and all Ollama executables'
 if ($msi) {
     $install = Start-Process $msiexec -ArgumentList ('/i "' + $file.FullName + '" /qn /norestart') -PassThru -Wait
 } else {
@@ -83,7 +91,7 @@ if ($apps.Count -ne 1 -or $apps[0].VersionInfo.ProductVersion -notmatch '^0\.21\
 Write-Host 'Clean install found v0.21.0 and packaged sidecar'
 
 $script:incomplete = $false
-$script:paired = $false
+$script:paired = 0
 $homeLink = "Golavo $([char]0x2014) home"
 $settings = "Settings $([char]0x2014) about & updates"
 $matchPattern = '^Aston Villa versus Leeds United, English Premier League, (upcoming, )?26 Dec 2026\b'
@@ -143,7 +151,14 @@ function Test-Case([string]$Name, [scriptblock]$Probe) {
     }
 }
 function Get-ModelGate {
-    if (!$listeners.Count) { return 'absent' }
+    $listeners = @(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq 11434 })
+    if (!$script:service -or $script:service.HasExited -or $listeners.Count -ne 1 -or
+        $listeners[0].LocalAddress -ne '127.0.0.1' -or $listeners[0].OwningProcess -ne $script:service.Id -or
+        $script:service.Path -ne $ollama) { return 'blocked' }
+    $digests = @{
+        'llama3.2:latest' = 'a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72'
+        'gemma4:12b-it-qat' = '38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3'
+    }
     # The UI inventories /api/tags, the engine may substitute from /v1/models.
     foreach ($route in @('api/tags','v1/models')) {
         $request = [Net.WebRequest]::Create("http://127.0.0.1:11434/$route")
@@ -155,12 +170,36 @@ function Get-ModelGate {
             if ([int]$response.StatusCode -ne 200) { throw 'Model inventory unavailable' }
             $reader = [IO.StreamReader]::new($response.GetResponseStream())
             $json = $reader.ReadToEnd() | ConvertFrom-Json
+            if ($route -eq 'api/tags') {
+                foreach ($entry in $json.models) {
+                    if (!$digests.ContainsKey($entry.name) -or ($entry.digest -replace '^sha256:', '') -cne $digests[$entry.name]) {
+                        return 'blocked'
+                    }
+                }
+            }
             $names = if ($route -eq 'api/tags') { $json.models.name } else { $json.data.id }
             if (@($names).Count -ne 2 -or $names -cnotcontains 'llama3.2:latest' -or
                 $names -cnotcontains 'gemma4:12b-it-qat') { return 'blocked' }
         } finally { $response.Dispose() }
     }
     return 'verified'
+}
+function Start-LocalModels {
+    if ($script:started) { throw 'Setup already attempted' }
+    $script:started = $true
+    $reserved.Dispose()
+    $script:service = Start-Process $ollama -ArgumentList 'serve' -PassThru -WorkingDirectory $runtime -WindowStyle Hidden -RedirectStandardOutput "$runtime\stdout.log" -RedirectStandardError "$runtime\stderr.log"
+    Wait-For {
+        if ($script:service.HasExited) { throw 'Local server stopped' }
+        try { (Get-ModelGate) -eq 'verified' } catch { $false }
+    } 75 | Out-Null
+    Write-Host 'Owned Ollama loopback listener and both inventory endpoints verified against pins'
+}
+function Test-HasLabel([string]$Name) {
+    $condition = [Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::NameProperty, $Name,
+        [Windows.Automation.PropertyConditionFlags]::IgnoreCase)
+    return $null -ne $document.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
 }
 function Start-Installed {
     $script:clock = [Diagnostics.Stopwatch]::StartNew()
@@ -231,15 +270,26 @@ Test-Case 'Local model control' {
     $provider.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
     $option = Find-Matching "^Local $([char]0xb7) Ollama$" ListItem
     $option.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
-    if (!$listeners.Count) {
-        Find-Matching 'Ollama is not reachable'
-        Find-UI 'Local AI not ready'
-        Find-UI 'Check again'
-        Find-UI 'Aston Villa to win'
-        Write-Host 'Unavailable local AI leaves the engine verdict visible'
-        return
-    }
-    foreach ($depth in @('Fast','Deep analysis')) {
+    Find-Matching 'Ollama is not reachable'
+    $disabled = Find-Matching '^Local AI not ready$' Button
+    if ($disabled.Current.IsEnabled) { throw 'Unexpected read availability' }
+    Find-UI 'Aston Villa to win'
+    Write-Host 'Closed port, unreachable message, disabled read and original pick confirmed'
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    Start-LocalModels
+    # Analyst status line precedes the separate setup guide in document order.
+    $retry = Find-Matching '^Check again$' Button
+    $retry.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Find-Matching '^Local AI ready\. 2 usable models available\.$'
+    Wait-For { (Find-Matching '^Write the read$' Button).Current.IsEnabled }
+    Find-UI 'Aston Villa to win'
+    if ((Get-ModelGate) -ne 'verified') { throw 'Unverified recovery' }
+    $script:recovered = $true
+    Write-Host "Check again recovered two local models, enabled read and same pick in $($timer.ElapsedMilliseconds)ms"
+}
+foreach ($depth in @('Fast','Deep analysis')) {
+    Test-Case "$depth installed read" {
+        if (!$script:recovered) { throw 'Missing readiness' }
         Press $depth
         $button = if ($depth -eq 'Fast') { "Basic $([char]0xb7) model: llama3.2:latest" } else { "Advanced $([char]0xb7) model: gemma4:12b-it-qat" }
         try {
@@ -249,10 +299,17 @@ Test-Case 'Local model control' {
             Write-Host "$depth BLOCKED model selection or service inventory not confirmed"
             throw
         }
-        if ($depth -eq 'Fast') { Press 'Write the read' } else { Press 'Run deep analysis' }
+        $run = if ($depth -eq 'Fast') { 'Write the read' } else { 'Run deep analysis' }
+        $limit = if ($depth -eq 'Fast') { 155 } else { 515 }
         $model = if ($depth -eq 'Fast') { 'llama3\.2:latest' } else { 'gemma4:12b-it-qat' }
-        Find-UI 'Refresh read' 510
+        Wait-For { (Find-UI $run).Current.IsEnabled -and !(Test-HasLabel 'Refresh read') -and !(Test-HasLabel 'At a glance') }
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        Press $run
+        Find-UI 'Refresh read' $limit
+        $elapsed = $timer.ElapsedMilliseconds
         Find-Matching "^ollama . $model . prompt "
+        if ((Test-HasLabel 'cached') -or (Get-ModelGate) -ne 'verified') { throw 'Unverified read' }
+        Write-Host "$depth fresh UI read with $button after ${elapsed}ms"
         Find-UI 'The match story'
         $header = Find-UI 'At a glance'
         Find-UI 'Aston Villa to win'
@@ -272,9 +329,9 @@ Test-Case 'Local model control' {
             $labels -notcontains 'Aston Villa versus Leeds United' -or $labels -notcontains 'leading outcome' -or
             $labels -contains 'Draw' -or $labels -notcontains 'At a glance' -or
             ($labels -join '|') -notmatch '\|Engine pick\|Aston Villa\|leading outcome$') { throw 'Unverified header' }
-        Write-Host "$depth paired header assertion observed"
+        $script:paired++
+        Write-Host "$depth paired header assertion observed, one engine pick Aston Villa before the match story"
     }
-    $script:paired = $true
 }
 
 Test-Case 'Owned engine stop and visible recovery guidance' {
@@ -308,8 +365,11 @@ Write-Host 'Closed twice with synthetic ledger marker intact'
     $script:incomplete = $true
     Write-Host "UI check interrupted at line $($_.InvocationInfo.ScriptLineNumber) ($($_.Exception.GetType().Name))"
 }
-try { $env:GOLAVO_MODEL_PROBE = Get-ModelGate } catch { $env:GOLAVO_MODEL_PROBE = 'blocked' }
+# A UI lookup failure must not prevent independent testing of the installed engine.
+if (!$script:started) { Start-LocalModels }
+$env:GOLAVO_MODEL_PROBE = Get-ModelGate
+if ($env:GOLAVO_MODEL_PROBE -ne 'verified') { throw 'Provider identity blocked' }
 & python -I -u "$PSScriptRoot\verify-windows-engine.py"
 if ($LASTEXITCODE -eq 3) { throw 'Model checks blocked. No Windows release acceptance.' }
-if ($LASTEXITCODE -ne 0 -or $script:incomplete -or !$script:paired) { throw 'Incomplete supplemental checks' }
+if ($LASTEXITCODE -ne 0 -or $script:incomplete -or $script:paired -ne 2 -or (Get-ModelGate) -ne 'verified') { throw 'Incomplete supplemental checks' }
 Write-Host 'Supplementary observations only. Private case review is required.'
