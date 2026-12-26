@@ -142,7 +142,10 @@ function Test-ReadText([string]$Text, [string]$ModelName) {
     $kicker = "Engineverdict$($dot)deterministic"
     $credit = "Everynumberabovewasverifiedagainsttheengine'sownanalysis."
     $version = 'golavo-narration-2026-07-14.4'
-    if ($Text -cnotmatch ([regex]::Escape($version) + '(?=[\s\uFFFC\u200B]|$)')) { return $false }
+    $gap = '[\s\uFFFC\u200B]*'
+    $identity = @('ollama',$dot,$ModelName,$dot,'prompt',$version) |
+        ForEach-Object { [regex]::Escape([string]$_) }
+    if ($Text -cnotmatch (($identity -join $gap) + '(?=[\s\uFFFC\u200B]|$)')) { return $false }
     $meta = "ollama$dot$ModelName$($dot)prompt$version"
     $story = '01ThecentraltensionThematchstory'
     $header = $kicker + 'AtaglanceStronghistorysupportAstonVilla(v|versus)?LeedsUnited' +
