@@ -16,11 +16,14 @@ local integrity boundary.
 | `overlay-odbl` | OpenLigaDB | ODbL 1.0 | **isolated** optional overlay |
 | `fjelstul-worldcup-f942c6b` | Fjelstul World Cup Database | CC-BY-SA-4.0 | **vendored, isolated facts-only pack** |
 | `pappalardo-wyscout-research-2019` | Pappalardo/Wyscout public event corpus | CC-BY-4.0 | **bundled compact team-only research artifacts; raw events excluded** |
+| `wyscout-liverpool-2018` | Same collection, Liverpool’s final six 2017/18 league fixtures | CC-BY-4.0 | [Isolated Match Debrief totals by team, player and half](wyscout-liverpool-2018/ATTRIBUTION.md) |
+| `wyscout-clubs-2018` | Same collection, Brighton and Manchester United’s final six league fixtures each in 2017/18 | CC-BY-4.0 | [Match Debrief totals for both clubs](wyscout-clubs-2018/ATTRIBUTION.md) |
 
 The Pappalardo/Wyscout pack contains seven competition-and-era summaries
 (2017/18 big-five leagues, Euro 2016, World Cup 2018). Its generated artifacts
-cover the published 1,941 matches and 3,251,294 events in about 100 KB. Player
-identities and the 74 MB compressed raw event archive are not redistributed.
+cover the published 1,941 matches and 3,251,294 events in about 100 KB.
+Only the separate six-match pack includes public short names and substitution
+minutes. Neither pack includes the raw event archive or player IDs.
 
 ## Vendored sourcepacks (in this repository)
 

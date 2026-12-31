@@ -80,6 +80,7 @@ backend.
 | `GET /api/v1/maps/world` | pinned offline Natural Earth 1:110m basemap | no |
 | `GET /api/v1/matches/{match_id}/notebook` | on-demand Commentator's Notebook at `kickoff − 1s` | no |
 | `GET /api/v1/matches/{match_id}/analysis` | on-demand Match Cockpit (Replay/Preview) model council | no |
+| `GET /api/v1/matches/{match_id}/debrief` | Confirmed domestic result, recorded halves and same-season comparisons. Historical `research` covers the first verified team in home/away order. When both are available, `opponent_research` covers the other team. | no |
 | `POST /api/v1/matches/{match_id}/seal` | run the deterministic engine and write an immutable seal for an eligible fixture | **appends** a new artifact; never rewrites one |
 | `GET /api/v1/fixtures/check` | opt-in launch-time check for newly-published upcoming internationals | no |
 | `GET /api/v1/tournaments/worldcup-2026/outlook` | exact bracket enumeration from current model fits; never a sealed forecast | no |

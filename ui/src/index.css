@@ -334,6 +334,33 @@ a:hover { text-decoration-color: currentColor; }
 }
 .panel__head h2, .panel__head h3 { font-size: .82rem; text-transform: uppercase; letter-spacing: .09em; color: var(--text-muted); }
 .panel__body { padding: 1.1rem; }
+.debrief-switch { display: flex; gap: .5rem; flex-wrap: wrap; }
+.debrief-switch [aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 -3px var(--gold); background: var(--gold-soft); }
+.debrief-body { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); align-items: center; overflow-wrap: anywhere; }
+.debrief-body .eyebrow { color: var(--text-muted); }
+.debrief-body h3 { font-size: 1.23rem; line-height: 1.35; }
+.debrief-body table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.debrief-body :is(td, th) { padding: .5rem .25rem; border-bottom: 1px solid var(--border); text-align: center; white-space: normal; overflow-wrap: normal; }
+.debrief-body th:first-child { text-align: left; }
+.debrief-body thead { font-size: .86rem; color: var(--text-muted); }
+.debrief-body th[scope="row"] { overflow-wrap: anywhere; }
+.debrief-evidence { max-width: 36rem; }
+.debrief-evidence summary { cursor: pointer; margin-bottom: .75rem; }
+.debrief-evidence li { display: grid; grid-template-columns: auto 1fr auto; gap: .8rem; padding-block: .35rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.debrief-research { border-top: 1px solid var(--border); padding-top: 1rem; overflow-wrap: anywhere; }
+.debrief-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.debrief-toolbar .eyebrow { color: var(--text-muted); }
+.debrief-toolbar h3 { font-size: 1.25rem; }
+.debrief-research .field { max-width: 23rem; }
+.debrief-research .select { min-width: 0; width: 100%; }
+.debrief-pitch { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); aspect-ratio: 360 / 174; padding: 2.5% .83% .83%; background: #103c30; color: #f4efe6; border-radius: .55rem; }
+.debrief-pitch svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .52; }
+.debrief-pitch div { display: flex; flex-direction: column; align-items: center; justify-content: end; padding-bottom: 6%; text-transform: capitalize; container-type: inline-size; }
+.debrief-pitch strong { font-size: 19cqi; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.debrief-pitch span { font-size: clamp(.73rem, 10cqi, 1rem); }
+.debrief-counts { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-around; text-align: center; margin-top: .6rem; }
+.debrief-counts dt { color: var(--text-muted); font-size: .85rem; }
+.debrief-counts dd { font-weight: 600; font-variant-numeric: tabular-nums; }
 .panel__seam { height: 2px; background: linear-gradient(90deg, transparent, var(--gold-line), transparent); }
 
 /* --------------------------------------------------------------- chips ---- */

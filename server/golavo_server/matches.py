@@ -21,6 +21,7 @@ pandas/pyarrow are imported INSIDE functions to keep the frozen sidecar's boot
 from __future__ import annotations
 
 import json
+import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -996,6 +997,172 @@ def get_match(
         if pd.Timestamp(match["kickoff_utc"]) > now:
             detail["premier_league_results"] = _pl_coverage(frame, now)
     return detail
+
+
+class DebriefUnavailable(Exception):
+    """There is no unambiguous, completed league result for this comparison."""
+
+
+def _league_result(row: Any) -> tuple[list[int], list[int] | None]:
+    from numbers import Integral
+
+    final = [row.home_score, row.away_score]
+    half = [row.get("ht_home_score"), row.get("ht_away_score")]
+    if not all(isinstance(n, Integral) and n >= 0 for n in final):
+        raise DebriefUnavailable
+    if all(_isna(n) for n in half):
+        return list(map(int, final)), None
+    if not all(isinstance(h, Integral) and 0 <= h <= f for h, f in zip(half, final, strict=True)):
+        raise DebriefUnavailable
+    return list(map(int, final)), list(map(int, half))
+
+
+def _fixture_season(row: Any) -> str | None:
+    # The 2019/20 season ran into August. A calendar cutoff can mix two seasons.
+    from golavo_core.identity import normalize
+
+    source = str(row.get("identity_source_id"))
+    sides = f"{normalize(row.home_team)}-{normalize(row.away_team)}"
+    key = str(row.get("upstream_fixture_key"))
+    found = re.fullmatch(
+        rf"{re.escape(source)}:(\d{{4}})-(\d{{2}}):[1-9]\d*:{re.escape(sides)}", key
+    )
+    if not found or (int(found[1]) + 1) % 100 != int(found[2]):
+        return None
+    return f"{found[1]}-{found[2]}"
+
+
+def _team_change(team: str, row: Any, history: Any) -> dict[str, Any]:
+    prior = history.loc[(history.home_team == team) | (history.away_team == team)].tail(5)
+    result: dict[str, Any] = {"team": team, "prior_count": len(prior), "change": None}
+    if len(prior) < 3:
+        return result
+
+    def goals(game: Any) -> list[int]:
+        full, half = _league_result(game)
+        if game.away_team == team:
+            full.reverse()
+            if half:
+                half.reverse()
+        if not half:
+            return full
+        return full + half + [full[0] - half[0], full[1] - half[1]]
+
+    today = goals(row)
+    games = [(game, goals(game)) for _, game in prior.iterrows()]
+    halves = [(game, scores) for game, scores in games if len(scores) == 6]
+    split = len(today) == 6 and len(halves) >= 3
+    if split:
+        games = halves
+    # All compared metrics have the same sample size. Rank exact gaps before rounding.
+    n = len(games)
+    gaps = {
+        i: abs(n * today[i] - sum(s[i] for _, s in games))
+        for i in (range(2, 6) if split else range(2))
+    }
+    index = max(gaps, key=gaps.__getitem__)
+    result["change"] = {
+        "period": ("full", "first", "second")[index // 2],
+        "action": "conceded" if index % 2 else "scored",
+        "goals": today[index],
+        "average": round(sum(s[index] for _, s in games) / n, 2),
+        "tied": list(gaps.values()).count(gaps[index]) > 1,
+        "history": [
+            {
+                "date": game.date.date().isoformat(),
+                "goals": s[index],
+                "opponent": game.away_team if game.home_team == team else game.home_team,
+            }
+            for game, s in games
+        ],
+    }
+    return result
+
+
+def match_debrief(match_id: str) -> dict[str, Any] | None:
+    """Post-match evidence only. Keep scored rows out of the pre-kickoff analysis path."""
+    import pandas as pd
+    from golavo_core.competitions import competition_by_id, competition_id_for_source_name
+
+    snapshot = index_snapshot()
+    frame = snapshot.frame
+    selected = frame.loc[frame.match_id == match_id]
+    if selected.empty:
+        return None
+    row = selected.iloc[0]
+    source = _str_or_none(row.get("result_source_id"))
+    competition = competition_by_id(competition_id_for_source_name(str(row.competition)) or "")
+    if not competition or competition["jurisdiction"] != "domestic":
+        raise DebriefUnavailable
+    allowed = set(competition["capabilities"]["fixtures"]["source_ids"])
+    if row.competition == "English Premier League":
+        allowed.add("footballcsv-eng-history")
+    if row.competition == "Bundesliga":
+        allowed.add("footballcsv-deu-history")
+    now = pd.Timestamp.now(tz="UTC")
+    if (
+        len(selected) != 1
+        or row.source_kind != "club"
+        or _bool_or_none(row.is_complete) is not True
+        or not source
+        or source != _str_or_none(row.get("identity_source_id"))
+        or source not in allowed
+        or _isna(row.kickoff_utc)
+        or _isna(row.date)
+        or row.home_team == row.away_team
+        or _upcoming(selected, selected.kickoff_utc, now).any()
+    ):
+        raise DebriefUnavailable
+    full, half = _league_result(row)
+    season = _fixture_season(row)
+    league = frame.loc[(frame.competition == row.competition) & (frame.source_kind == "club")]
+    same_fixture = (
+        (league.date == row.date)
+        & (league.home_team == row.home_team)
+        & (league.away_team == row.away_team)
+    )
+    if same_fixture.sum() != 1:
+        raise DebriefUnavailable
+    prior = league.iloc[:0]
+    if season:
+        if (league.upstream_fixture_key == row.upstream_fixture_key).sum() != 1:
+            raise DebriefUnavailable
+        prefix = f"{source}:{season}:"
+        prior = league.loc[
+            league.is_complete.fillna(False)
+            & (league.date < row.date)
+            & (league.kickoff_utc < row.kickoff_utc)
+            & (league.result_source_id == source)
+            & (league.identity_source_id == source)
+            & league.upstream_fixture_key.str.startswith(prefix, na=False)
+            & (
+                league.home_team.isin([row.home_team, row.away_team])
+                | league.away_team.isin([row.home_team, row.away_team])
+            )
+        ].sort_values("date")
+        if (
+            (prior.home_team == prior.away_team).any()
+            or prior.upstream_fixture_key.duplicated().any()
+            or prior.match_id.duplicated().any()
+            or prior.duplicated(["date", "home_team", "away_team"]).any()
+            or any(_fixture_season(game) != season for _, game in prior.iterrows())
+        ):
+            raise DebriefUnavailable
+    teams = [_team_change(name, row, prior) for name in (row.home_team, row.away_team)]
+    if not snapshot_is_current(snapshot):
+        raise RetryGeneration
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "match_id": match_id,
+        "season": season,
+        "date": row.date.date().isoformat(),
+        "competition": row.competition,
+        "index_sha256": snapshot.fingerprint,
+        "source": source,
+        "full_time": full,
+        "half_time": half,
+        "teams": teams,
+    }
 
 
 def recent_matches(

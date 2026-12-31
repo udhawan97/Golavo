@@ -183,7 +183,7 @@ software dependencies.
 - Contributors: Luca Pappalardo, Paolo Cintia, Alessio Rossi, Emanuele Massucco, Paolo Ferragina, Dino Pedreschi, Fosca Giannotti
 - License: CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/)
 - Attribution: Event data: Pappalardo et al., Sci Data 6:236 (2019), CC BY 4.0 (collected by Wyscout).
-- Notes: Vendored isolated derived pack: seven competition-and-era team summaries covering 1,941 matches and 3,251,294 events. Never blended into live models or simulations and never labeled 'observed xG'. Raw events and player identities are not redistributed; attribution and modification notices ship inside the pack.
+- Notes: Seven isolated competition-era team summaries cover 1,941 matches and 3,251,294 events. Two separate Match Debrief packs cover the final six league games each for Liverpool, Brighton and Manchester United in 2017/18 (16 distinct fixtures). They include team and player aggregates, public short names and substitution minutes. All packs include credit and modification notices, exclude raw events and player IDs, and stay outside models and simulations.
 
 ### SkillCorner Open Data — optional download, isolated pack
 

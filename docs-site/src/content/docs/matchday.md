@@ -82,6 +82,48 @@ Either way you get:
   home/draw/away split in the probability mass beyond that grid.
 - An honest **abstain** state when either side has too little history to model.
 
+### Match debrief
+
+Open a completed match from the English Premier League, Bundesliga, La Liga, Serie A or
+Ligue 1 with the local engine connected. Choose **Generate debrief** and select either team.
+The table shows goals in each half and the final score. Missing half-time scores stay blank.
+
+For matches with a source season identifier, the debrief checks up to five earlier results
+from the same league, season and source. It highlights the largest change from that team's
+average goals scored or conceded. It compares halves when the selected match and at least
+three earlier matches have recorded splits. Otherwise it compares full matches. Expand the
+comparison to see the opponents, dates and counts.
+
+If the season is unknown or there are fewer than three earlier results, the scoring section
+shows the recorded result without a comparison. A small sample can show when scoring
+changed, but cannot tell you which tactical decision caused it. Generating a debrief leaves
+the pre-kickoff Replay, saved forecasts and track record unchanged.
+
+#### Compare three Premier League clubs in 2017/18
+
+Clear the match search and filters. Choose **Brighton v Manchester United · 2018 debrief**,
+then **Generate debrief**. Switch teams to compare their players and earlier matches.
+Select a half or player to see pass completion, shots, goals and where completed
+passes into the final third ended.
+
+The sample covers the final six league fixtures each for Liverpool, Brighton & Hove
+Albion and Manchester United. To explore all 16 games, start with **Liverpool v Brighton**
+or **Manchester United v Watford**. Select a club, choose **Whole team** and expand
+**Earlier central entries** to open its earlier fixtures.
+
+The pitch divides destinations into three lanes. An entry starts outside the
+final third and ends inside it. Entry counts exclude carries and separately coded
+restarts. Shot totals include direct free kicks.
+The comparison uses the same period in at least three earlier sample
+games. The rate is central entries per 100 completed passes. The earlier rate
+uses the combined totals from those matches. The level-score count includes passes
+made while the teams were tied. Playing time and score state can affect the totals.
+
+The [historical source](/Golavo/data/sources/#isolated-attributed-research)
+identifies the season independently of the score provider. If the fixture, source,
+score or pack integrity cannot be verified, the historical section stays hidden.
+No player totals are inferred for other teams, seasons or matches.
+
 ### Casual and Expert
 
 Both modes keep the same chapter order and forecast values. **Casual** is a concise editorial

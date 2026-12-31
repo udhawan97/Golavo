@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MatchRow, SourceKind } from "../lib/contract";
-import { ApiError, fetchCompetitions, searchMatches } from "../lib/api";
+import { ApiError, fetchCompetitions, HAS_BACKEND, searchMatches } from "../lib/api";
 import { utcDate } from "../lib/format";
 import { useAsync, useDebouncedValue } from "../lib/hooks";
 import { InfoIcon, SearchIcon } from "../components/icons";
@@ -241,6 +241,11 @@ export function MatchSearch() {
               </button>
             ))}
           </div>
+          {HAS_BACKEND && <nav className="controls" aria-label="2018 match debriefs" style={{ justifyContent: "center" }}>
+            <a className="btn btn--ghost" href="#/match/m_00e972c3ad964f1a">Liverpool v Brighton · 2018 debrief</a>
+            <a className="btn btn--ghost" href="#/match/m_78edfba64a143e12">Brighton v Manchester United · 2018 debrief</a>
+            <a className="btn btn--ghost" href="#/match/m_ac2bcc2d5032549d">Manchester United v Watford · 2018 debrief</a>
+          </nav>}
         </div>
       )}
 

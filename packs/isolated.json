@@ -15,6 +15,20 @@
       "retrieved_at_utc": "2026-07-15T17:18:00Z",
       "source_id": "pappalardo-wyscout-events",
       "upstream_ref": "doi:10.6084/m9.figshare.c.4415000.v5"
+    },
+    {
+      "manifest_sha256": "64cbec3a3dd4e414ef9993545198615b3bb94e61dc0d74b8de7f05715b3e019a",
+      "pack": "packs/wyscout-liverpool-2018",
+      "retrieved_at_utc": "2026-12-31T10:26:05Z",
+      "source_id": "pappalardo-wyscout-events",
+      "upstream_ref": "doi:10.6084/m9.figshare.c.4415000.v5"
+    },
+    {
+      "manifest_sha256": "65c68b90324cc99a596a0e7df1cb1cd56a76daa9ee0f7233b0b71a78c564b2b0",
+      "pack": "packs/wyscout-clubs-2018",
+      "retrieved_at_utc": "2026-12-31T10:26:05Z",
+      "source_id": "pappalardo-wyscout-events",
+      "upstream_ref": "doi:10.6084/m9.figshare.c.4415000.v5"
     }
   ]
 }

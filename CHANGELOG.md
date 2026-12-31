@@ -6,6 +6,10 @@ aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Generate a Match Debrief for a recorded domestic league result. Explore passes,
+  shots and goals by player and half for Liverpool, Brighton and Manchester United
+  across each club’s final six Premier League matches of 2017/18.
+
 ### 0.21.0 candidate
 
 - Compare Premier League gameweek probabilities by fixture or club. Preview

@@ -59,6 +59,7 @@ import { MatchResearch } from "../components/MatchResearch";
 import { OutsideSignals } from "../components/OutsideSignals";
 import { CurrentSeasonMatchContext } from "../components/CurrentSeasonMatchContext";
 import { MatchStudyDesk } from "../components/MatchStudyDesk";
+import { MatchDebrief } from "../components/MatchDebrief";
 
 export function MatchDetail({ id }: { id: string }) {
   const state = useAsync(() => fetchMatch(id), [id]);
@@ -224,6 +225,7 @@ function Detail({ id, detail }: { id: string; detail: MatchDetailResponse }) {
 
       <ProgrammeContents />
       <ResultCoverage data={detail.premier_league_results} />
+      <MatchDebrief match={match} />
 
       <MatchStudyDesk
         analysis={analysis}
