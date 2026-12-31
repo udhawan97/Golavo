@@ -67,7 +67,8 @@ seven competition/era slices. Those summaries exclude player identities. Both re
 outside the core match index and model training. Golavo's disclosed “research xT” is a
 12×8 transition calculation, not observed xG.
 
-Match Debrief draws on a separate six-match Liverpool sample from
+Match Debrief uses the final six Premier League fixtures each for Liverpool,
+Brighton & Hove Albion and Manchester United in 2017/18. The 16 distinct matches come from
 [Pappalardo and Massucco (2019), collected by Wyscout](https://doi.org/10.6084/m9.figshare.c.4415000.v5).
 Golavo groups team and player actions by half, destination and score state
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -76,14 +76,15 @@ These historical aggregates never enter model training, forecasts, or
 simulations. Exact source and derived hashes plus the modification notice live
 in packs/pappalardo-wyscout-research-2019.
 
-For Liverpool’s last six league fixtures in 2017/18, Golavo separately
-groups passes and shots by half, destination and player for Match Debrief.
+For the last six league fixtures each of Liverpool, Brighton & Hove Albion
+and Manchester United in 2017/18, Golavo groups passes and shots by half,
+destination and player for Match Debrief.
 This display-only derivative includes public short names and substitution
 minutes. Its inputs are Luca Pappalardo and Emanuele Massucco (2019),
 Soccer match event dataset, collected by Wyscout, CC BY 4.0.
 Source: https://doi.org/10.6084/m9.figshare.c.4415000.v5
 License: https://creativecommons.org/licenses/by/4.0/
-Details and checksums in packs/wyscout-liverpool-2018.
+Details and checksums in packs/wyscout-liverpool-2018 and packs/wyscout-clubs-2018.
 
 --------------------------------------------------------------------------
 PHASE 4 DISPLAY-ONLY GEOGRAPHIC AND VENUE CONTEXT

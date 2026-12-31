@@ -99,12 +99,17 @@ shows the recorded result without a comparison. A small sample can show when sco
 changed, but cannot tell you which tactical decision caused it. Generating a debrief leaves
 the pre-kickoff Replay, saved forecasts and track record unchanged.
 
-#### Explore Liverpool’s final six league matches of 2017/18
+#### Compare three Premier League clubs in 2017/18
 
-Clear the match search and filters. Choose **Liverpool v Brighton · 2018 debrief**,
-then **Generate debrief**. Select a half or player to see pass completion,
-shots, goals and where completed passes into the final third ended.
-Select **Whole team**, then expand **Earlier central entries** to open the other five fixtures.
+Clear the match search and filters. Choose **Brighton v Manchester United · 2018 debrief**,
+then **Generate debrief**. Switch teams to compare their players and earlier matches.
+Select a half or player to see pass completion, shots, goals and where completed
+passes into the final third ended.
+
+The sample covers the final six league fixtures each for Liverpool, Brighton & Hove
+Albion and Manchester United. To explore all 16 games, start with **Liverpool v Brighton**
+or **Manchester United v Watford**. Select a club, choose **Whole team** and expand
+**Earlier central entries** to open its earlier fixtures.
 
 The pitch divides destinations into three lanes. An entry starts outside the
 final third and ends inside it. Entry counts exclude carries and separately coded
@@ -114,7 +119,7 @@ games. The rate is central entries per 100 completed passes. The earlier rate
 uses the combined totals from those matches. The level-score count includes passes
 made while the teams were tied. Playing time and score state can affect the totals.
 
-Only Liverpool has player data. The [historical source](/Golavo/data/sources/#isolated-attributed-research)
+The [historical source](/Golavo/data/sources/#isolated-attributed-research)
 identifies the season independently of the score provider. If the fixture, source,
 score or pack integrity cannot be verified, the historical section stays hidden.
 No player totals are inferred for other teams, seasons or matches.

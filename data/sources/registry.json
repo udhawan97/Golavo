@@ -647,7 +647,7 @@
       "fields": "1,941 historical matches, 3,251,294 events, and 4,299 players (2017/18 big-five leagues + WC2018 + Euro2016): events, matches, players, teams, referees",
       "attribution": "Event data: Pappalardo et al., Sci Data 6:236 (2019), CC BY 4.0 (collected by Wyscout).",
       "verified": "2026-07-15",
-      "notes": "Seven isolated competition-era team summaries cover 1,941 matches and 3,251,294 events. A separate Liverpool 2017/18 debrief pack contains team and player aggregates, public short names and substitution minutes from six fixtures. Neither ships raw events or player IDs. Both include credit and modification notices and stay outside models and simulations."
+      "notes": "Seven isolated competition-era team summaries cover 1,941 matches and 3,251,294 events. Two separate Match Debrief packs cover the final six league games each for Liverpool, Brighton and Manchester United in 2017/18 (16 distinct fixtures). They include team and player aggregates, public short names and substitution minutes. All packs include credit and modification notices, exclude raw events and player IDs, and stay outside models and simulations."
     },
     {
       "source_id": "skillcorner-opendata",

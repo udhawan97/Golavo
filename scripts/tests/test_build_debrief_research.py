@@ -1,4 +1,4 @@
-"""Lock the six pilot fixtures without requiring raw data or network in CI."""
+"""Lock the three six-game samples without requiring raw data or network in CI."""
 
 import json
 from collections import Counter
@@ -23,23 +23,73 @@ HALVES = [
     (328, 288, 45, 33, 10, 13, 10, 15, 2, 20, 6),
     (387, 355, 47, 40, 13, 11, 16, 6, 2, 0, 0),
 ]
+BRIGHTON_HALVES = [
+    (145, 109, 27, 14, 5, 1, 8, 4, 2, 0, 0),
+    (181, 139, 41, 26, 10, 4, 12, 5, 0, 0, 0),
+    (188, 149, 12, 6, 1, 1, 4, 5, 0, 6, 1),
+    (160, 117, 32, 21, 13, 2, 6, 3, 1, 21, 2),
+    (216, 168, 32, 19, 9, 3, 7, 4, 0, 19, 3),
+    (187, 148, 28, 21, 15, 3, 3, 4, 0, 21, 3),
+    (180, 148, 29, 19, 8, 4, 7, 8, 0, 19, 4),
+    (107, 86, 12, 8, 4, 1, 3, 3, 1, 4, 0),
+    (144, 120, 15, 9, 1, 2, 6, 2, 1, 6, 1),
+    (146, 125, 15, 12, 5, 1, 6, 4, 0, 0, 0),
+    (122, 93, 15, 8, 1, 1, 6, 1, 0, 4, 1),
+    (132, 101, 20, 12, 3, 3, 6, 1, 0, 0, 0),
+]
+UNITED_HALVES = [
+    (383, 354, 50, 45, 23, 15, 7, 6, 0, 45, 15),
+    (347, 299, 62, 54, 18, 10, 26, 6, 0, 27, 3),
+    (299, 260, 31, 19, 9, 4, 6, 7, 1, 9, 3),
+    (247, 213, 33, 24, 4, 6, 14, 6, 1, 0, 0),
+    (321, 286, 29, 17, 6, 5, 6, 7, 1, 5, 2),
+    (300, 268, 29, 24, 10, 4, 10, 8, 1, 22, 3),
+    (309, 276, 36, 28, 10, 4, 14, 3, 0, 28, 4),
+    (358, 330, 43, 34, 17, 8, 9, 12, 0, 5, 0),
+    (304, 273, 38, 30, 10, 9, 11, 8, 0, 30, 9),
+    (268, 240, 35, 30, 14, 6, 10, 8, 0, 30, 6),
+    (241, 201, 30, 23, 16, 4, 3, 4, 1, 19, 3),
+    (204, 163, 31, 23, 10, 7, 6, 3, 0, 0, 0),
+]
 
 
-def test_published_pilot_reconciles_by_half_and_player():
-    manifest = json.loads(pilot.OUTPUT.with_name("manifest.json").read_bytes())
+@pytest.mark.parametrize(
+    "path, club, halves, half_times",
+    [
+        (pilot.OUTPUT, "Liverpool", HALVES, [[0, 0], [1, 0], [0, 1], [0, 0], [1, 0], [2, 0]]),
+        (
+            pilot.CLUBS_OUTPUT,
+            "Brighton & Hove Albion",
+            BRIGHTON_HALVES,
+            [[3, 2], [0, 0], [0, 0], [0, 0], [2, 1], [2, 0]],
+        ),
+        (
+            pilot.CLUBS_OUTPUT,
+            "Manchester United",
+            UNITED_HALVES,
+            [[0, 0], [0, 1], [1, 0], [0, 0], [0, 0], [1, 0]],
+        ),
+    ],
+)
+def test_published_pilot_reconciles_by_half_and_player(path, club, halves, half_times):
+    manifest = json.loads(path.with_name("manifest.json").read_bytes())
     assert {
         item["name"]: (item["figshare_file_id"], item["sha256"])
         for item in manifest["source_files"]
     } == pilot.SOURCES
-    games = json.loads(pilot.OUTPUT.read_bytes())["matches"]
-    assert [g["wyscout_id"] for g in games] == list(pilot.FIXTURES)
-    assert [g["half_time"] for g in games] == [[0, 0], [1, 0], [0, 1], [0, 0], [1, 0], [2, 0]]
+    games = [
+        g for g in json.loads(path.read_bytes())["matches"] if g.get("team", "Liverpool") == club
+    ]
+    reviewed = {mid for mid, row in pilot.FIXTURES.items() if club in row[2:4]}
+    assert {g["wyscout_id"] for g in games} == reviewed
+    assert [g["date"] for g in games] == sorted(g["date"] for g in games)
+    assert [g["half_time"] for g in games] == half_times
     for i, game in enumerate(games):
         fixture = tuple(game[k] for k in ("match_id", "date", "home", "away", "full_time"))
         assert fixture == pilot.FIXTURES[game["wyscout_id"]]
         full, first, second = game["periods"]
         for h, period in enumerate((first, second)):
-            assert tuple(period["team"][k] for k in pilot.FIELDS) == HALVES[2 * i + h]
+            assert tuple(period["team"][k] for k in pilot.FIELDS) == halves[2 * i + h]
         for period in game["periods"]:
             team = Counter()
             for player in period["players"]:
@@ -61,6 +111,21 @@ def test_published_pilot_reconciles_by_half_and_player():
             assert all(
                 sum(p["stats"][k] for p in appearances) == player["stats"][k] for k in pilot.FIELDS
             )
+
+
+def test_shared_fixture_has_two_distinct_rosters():
+    games = json.loads(pilot.CLUBS_OUTPUT.read_bytes())["matches"]
+    assert [g["team"] for g in games] == ["Brighton & Hove Albion"] * 6 + ["Manchester United"] * 6
+    home, away = (g for g in games if g["match_id"] == "m_78edfba64a143e12")
+    assert home["team"] == home["home"] and away["team"] == away["away"]
+    assert [g["periods"][0]["team"]["goals"] for g in (home, away)] == [1, 0]
+    home_names, away_names = [{p["name"] for p in g["periods"][0]["players"]} for g in (home, away)]
+    assert home_names.isdisjoint(away_names)
+    assert "P. Groß" in home_names and "M. Darmian" in away_names
+
+
+def test_henderson_appearances():
+    games = json.loads(pilot.OUTPUT.read_bytes())["matches"]
     henderson = [
         next(p for p in g["periods"][0]["players"] if p["name"] == "J. Henderson")
         for g in games[-2:]
@@ -117,6 +182,13 @@ def test_half_time_sub_and_score_before_each_event():
     assert full["team"]["centre"] == 3
     assert len(first["players"]) == len(second["players"]) == 11
     assert first["players"][0]["off"] == second["players"][-1]["on"] == 45
+    game["teamsData"]["1"]["formation"] = formation
+    opposing = pilot._match(game, events, teams, names, club=1)
+    assert opposing["full_time"] == report["full_time"]
+    assert opposing["periods"][0]["team"]["passes"] == 0
+    assert opposing["periods"][0]["team"]["goals"] == 2
+    with pytest.raises(ValueError, match="Mismatched fixture"):
+        pilot._match(game, events, teams, names, club=1611)
     with pytest.raises(ValueError, match="Scoring events"):
         pilot._match(game, events[:-1], teams, names)
     with pytest.raises(ValueError, match="Inconsistent event"):

@@ -6,6 +6,7 @@ import { SCHEMA_VERSION, type MatchRow } from "../lib/contract";
 import { DATA_GENERATION_CHANGED_EVENT } from "../lib/data-refresh-context";
 import { getJson } from "../lib/api";
 import { MatchDebrief } from "./MatchDebrief";
+import { debriefFixture } from "../../tests/fixtures/debrief";
 import sample from "../../../packs/wyscout-liverpool-2018/liverpool-2018.json";
 
 vi.mock("../lib/api", async (importOriginal) => ({
@@ -23,7 +24,7 @@ const match: MatchRow = {
 };
 const response = {
   schema_version: SCHEMA_VERSION, match_id: match.match_id, source, index_sha256: "a".repeat(64),
-  full_time: [0, 3], half_time: [0, 0], season: "2024-25",
+  full_time: [0, 3], half_time: [0, 0], season: "2024-25", date: "2024-09-15", competition: match.competition,
   teams: [
     {team: "West", prior_count: 4, change: {
       period: "second", action: "conceded", goals: 3, average: 1, tied: false,
@@ -62,35 +63,20 @@ async function selectPlayer(name: string) {
   await act(async () => { select.dispatchEvent(new Event("change", {bubbles:true})); });
 }
 
-async function pilot(i: number, patch = {}) {
-  const game = sample.matches[i];
-  const source = "openfootball-football-json";
-  const previous = sample.matches.slice(0, i).map(g => ({
-    match_id: g.match_id, date: g.date, opponent: g.home === "Liverpool" ? g.away : g.home,
-    centre: g.periods.map(p => p.team.centre),
-    completed: g.periods.map(p => p.team.completed),
-  }));
-  const research = {
-    ...game, source_id: sample.source_id, era: sample.era, license: sample.license,
-    team: "Liverpool", previous, comparison: i < 3 ? null : game.periods.map(({team}, j) => {
-      const centre = previous.reduce((sum, h) => sum + h.centre[j], 0);
-      const completed = previous.reduce((sum, h) => sum + h.completed[j], 0);
-      return {average: centre/i, per_100: 100*team.centre/team.completed, prior_per_100: 100*centre/completed};
-    }), ...patch,
-  };
-  get.mockResolvedValueOnce({
-    ...response, match_id: game.match_id, full_time: game.full_time, half_time: game.half_time,
-    season: null, source, research,
-    teams: [game.home, game.away].map(team => ({team, prior_count: 0, change: null})),
-  });
-  await render({...match, match_id: game.match_id, home_team: game.home, away_team: game.away,
-    home_score: game.full_time[0], away_score: game.full_time[1], kickoff_utc: game.date+"T00:00:00Z",
-    provenance: {identity: source, result: source}});
+async function debrief(id: string, patch = {}) {
+  const { row, data } = debriefFixture(id);
+  get.mockResolvedValueOnce({...data, ...patch});
+  await render(row);
   await click("Generate debrief");
 }
 
+const final = sample.matches[5].match_id;
+const shared = "m_78edfba64a143e12";
+const united = "m_ac2bcc2d5032549d";
+const brighton = "Brighton & Hove Albion";
+
 it("keeps the six-match comparison separate from the unavailable scoring baseline", async () => {
-  await pilot(5);
+  await debrief(final);
   expect(div.textContent).toContain("24 of 73");
   expect(div.textContent).toContain("12.6");
   expect(div.textContent).toContain("6 of 20");
@@ -106,20 +92,82 @@ it("keeps the six-match comparison separate from the unavailable scoring baselin
   expect(div.textContent).toContain("2 of 10");
   await click("Second half");
   expect(div.textContent).toContain("1 of 11");
-  await click("Brighton & Hove Albion");
-  expect(div.querySelector("select")).toBeNull();
+  await click(brighton);
+  expect(div.querySelector("select")!.value).toBe("");
+  expect(div.textContent).toContain("4 of 20");
+  expect(div.textContent).toContain("Brighton & Hove Albion averaged 4.4");
+  expect(div.textContent).not.toContain("J. Henderson");
+  expect(div.querySelector("a")?.textContent).toBe("Crystal Palace");
+  await selectPlayer("P. Groß");
+  expect(div.textContent).toContain("Came on at 57");
+  await click("Liverpool");
+  expect(div.textContent).toContain("24 of 73");
   expect(get).toHaveBeenCalledTimes(1);
 });
 
+it("reaches all sixteen fixtures through the two final matches and their team histories", async () => {
+  const ids = new Set([final, united]);
+  for (const id of ids) {
+    await debrief(id);
+    const { research, opponent_research } = debriefFixture(id).data;
+    for (const side of [research, opponent_research].filter(Boolean)) {
+      await click(side.team);
+      expect(div.textContent).toContain(side.team + " · 2017/18 research");
+      expect(div.querySelectorAll("a")).toHaveLength(side.previous.length);
+      div.querySelectorAll("a").forEach(a => ids.add(a.hash.slice("#/match/".length)));
+    }
+  }
+  expect(ids.size).toBe(16);
+});
+
+it("opens the only available away side and hides its roster on the other team", async () => {
+  await debrief("m_fbc02a8de764b776");
+  expect(div.textContent).toContain("10 of 43");
+  await click("Bournemouth");
+  expect(div.querySelector("select")).toBeNull();
+  expect(div.textContent).toContain("covers Manchester United only");
+});
+
+it("keeps the other team's evidence if the primary roster is invalid", async () => {
+  const { research } = debriefFixture(shared).data;
+  await debrief(shared, {research: {...research, periods: []}});
+  expect(div.textContent).toContain("12 of 62");
+  await click(brighton);
+  expect(div.querySelector("table")).not.toBeNull();
+  expect(div.querySelector("select")).toBeNull();
+});
+
+it.each([{team: brighton}, {team: "Manchester City"}, {wyscout_id: 123}, {half_time: [1, 0]},
+         {era: "2018/19"}, {away: "United"}, {full_time: [2, 0]}, {periods: []}])(
+  "keeps Brighton when the opponent evidence is invalid (%#)", async patch => {
+    const { opponent_research } = debriefFixture(shared).data;
+    await debrief(shared, {opponent_research: {...opponent_research, ...patch}});
+    expect(div.textContent).toContain("5 of 27");
+    await click("Manchester United");
+    expect(div.querySelector("table")).not.toBeNull();
+    expect(div.querySelector("select")).toBeNull();
+  },
+);
+
+it.each(["2018-04-31", "2018-04-17", "2018-05-04"])(
+  "rejects impossible, duplicated and non-prior comparison dates (%s)", async date => {
+    const { research } = debriefFixture(shared).data;
+    research.previous[2].date = date;
+    await debrief(shared, {research, opponent_research: undefined});
+    expect(div.querySelector("table")).not.toBeNull();
+    expect(div.querySelector("select")).toBeNull();
+  },
+);
+
 it("opens on Liverpool away, distinguishing absent players from zero actions", async () => {
-  await pilot(4);
+  await debrief(sample.matches[4].match_id);
   expect(div.textContent).toContain("10 of 73");
   await selectPlayer("J. Henderson");
   expect(div.textContent).toContain("Came on at 59");
   await click("First half");
   expect(div.textContent).toContain("did not play");
   expect(div.querySelector("figure")).toBeNull();
-  await pilot(0);
+  await debrief(sample.matches[0].match_id);
   expect(div.textContent).toContain("7 of 49");
   expect(div.textContent).not.toContain("averaged");
 });
@@ -128,7 +176,7 @@ it("rejects a swap of two players’ counts even when the team totals still agre
   const periods = structuredClone(sample.matches[5].periods);
   const [a, b] = periods[1].players;
   [a.stats, b.stats] = [b.stats, a.stats];
-  await pilot(5, {periods});
+  await debrief(final, {research: {...debriefFixture(final).data.research, periods}, opponent_research: undefined});
   expect(div.querySelector("table")).not.toBeNull();
   expect(div.querySelector("select")).toBeNull();
 });
@@ -139,7 +187,7 @@ it.each([{source_id:"other"}, {home:"Other"}, {match_id:"m_other"}, {date:"2018-
   {periods:sample.matches[0].periods}, {comparison:[24,13,11]}, {periods:[{},null,{}]},
   {periods:sample.matches[5].periods.map(p => ({...p, players: p.players.slice(1)}))}])(
   "discards bad research without losing the result (%#)", async patch => {
-    await pilot(5, patch);
+    await debrief(final, {research: {...debriefFixture(final).data.research, ...patch}, opponent_research: undefined});
     expect(div.querySelector("table")).not.toBeNull();
     expect(div.querySelector("select")).toBeNull();
   },
@@ -170,6 +218,10 @@ it("only requests a completed result on demand and switches teams without refetc
 });
 
 it.each([{source:"other"}, {full_time:[0,2]}, {half_time:[0,4]}, {match_id:"other"},
+         {date:"2024-09-14"}, {competition:"Serie A"},
+         {teams:[{...response.teams[0], change:{...response.teams[0].change,
+           history:[...response.teams[0].change!.history].reverse(),
+         }}, response.teams[1]]},
          {half_time:null, teams:[
            {...response.teams[0], change:{...response.teams[0].change, goals:null}}, response.teams[1],
          ]},

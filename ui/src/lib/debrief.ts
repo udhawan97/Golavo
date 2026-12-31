@@ -17,10 +17,11 @@ const counts = ["passes", "completed", "attempted", "entries", "left", "centre",
 type Stats = Record<typeof counts[number], number>;
 type Player = { name: string; on: number; off: number | null; stats: Stats };
 type Period = { team: Stats; players: Player[] };
+const clubs = ["Liverpool", "Brighton & Hove Albion", "Manchester United"] as const;
 export type DebriefResearch = {
   source_id: "pappalardo-wyscout-events";
   license: "CC-BY-4.0";
-  team: "Liverpool";
+  team: typeof clubs[number];
   era: "2017/18";
   wyscout_id: number;
   match_id: string;
@@ -37,6 +38,8 @@ export type DebriefResearch = {
 export type Debrief = {
   schema_version: typeof SCHEMA_VERSION;
   match_id: string;
+  date: string;
+  competition: string;
   source: string;
   index_sha256: string;
   season: string | null;
@@ -44,10 +47,16 @@ export type Debrief = {
   half_time: Score | null;
   teams: [TeamView, TeamView];
   research?: DebriefResearch;
+  opponent_research?: DebriefResearch;
 };
 
 const goals = (x: number) => Number.isSafeInteger(x) && x >= 0;
 const score = (x: Score) => Array.isArray(x) && x.length === 2 && x.every(goals);
+
+function validDate(day: string) {
+  return typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+    Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0, 10) === day;
+}
 
 function validStats(s: Stats) {
   return s && counts.every(k => goals(s[k])) && s.completed <= s.passes &&
@@ -68,10 +77,10 @@ function validPeriod(p: Period) {
 
 function validResearch(r: DebriefResearch, match: MatchRow, d: Debrief) {
   if (!r || r.source_id !== "pappalardo-wyscout-events" || r.license !== "CC-BY-4.0" ||
-      r.era !== "2017/18" || r.team !== "Liverpool" || !goals(r.wyscout_id) ||
+      r.era !== "2017/18" || !clubs.includes(r.team) || !goals(r.wyscout_id) || !r.wyscout_id ||
       (d.season !== null && d.season !== "2017-18") ||
       match.competition !== "English Premier League" || d.source !== "openfootball-football-json" ||
-      r.match_id !== match.match_id || r.date !== match.kickoff_utc.slice(0, 10) ||
+      r.match_id !== match.match_id || !/^m_[a-f0-9]{16}$/.test(r.match_id) || r.date !== d.date ||
       r.date < "2018-04-07" || r.date > "2018-05-13" ||
       r.home !== match.home_team || r.away !== match.away_team || ![r.home, r.away].includes(r.team) ||
       !score(r.full_time) || !score(r.half_time) ||
@@ -95,10 +104,10 @@ function validResearch(r: DebriefResearch, match: MatchRow, d: Debrief) {
       })) return false;
   const prior = r.previous;
   if (!Array.isArray(prior) || prior.length > 5 || !prior.every((h, i) => h &&
-      typeof h.match_id === "string" && typeof h.date === "string" &&
+      typeof h.match_id === "string" && validDate(h.date) &&
       /^m_[a-f0-9]{16}$/.test(h.match_id) && h.match_id !== r.match_id &&
       typeof h.opponent === "string" && h.opponent.trim() && h.opponent !== r.team &&
-      /^2018-0[45]-\d\d$/.test(h.date) && h.date < r.date && (!i || prior[i-1].date < h.date) &&
+      h.date >= "2018-04-07" && h.date < r.date && (!i || prior[i-1].date < h.date) &&
       Array.isArray(h.centre) && h.centre.length === 3 && h.centre.every(goals) &&
       Array.isArray(h.completed) && h.completed.length === 3 &&
       h.completed.every((n, j) => goals(n) && n > 0 && h.centre[j] <= n) &&
@@ -125,8 +134,8 @@ function validView(v: TeamView, side: number, data: Debrief, match: MatchRow): b
   if (!data.season || !c || !["first", "second", "full"].includes(c.period) ||
       !["scored", "conceded"].includes(c.action) || typeof c.tied !== "boolean" ||
       !Array.isArray(c.history) || c.history.length < 3 || c.history.length > v.prior_count ||
-      !c.history.every(h => h && typeof h.opponent === "string" && h.opponent.trim() && h.opponent !== v.team &&
-        /^\d{4}-\d{2}-\d{2}$/.test(h.date) && h.date < match.kickoff_utc.slice(0, 10) &&
+      !c.history.every((h, i) => h && typeof h.opponent === "string" && h.opponent.trim() && h.opponent !== v.team &&
+        validDate(h.date) && h.date < data.date && (!i || c.history[i-1].date < h.date) &&
         goals(h.goals))) return false;
   const i = c.action === "scored" ? side : 1 - side;
   const first = data.half_time?.[i];
@@ -139,6 +148,7 @@ function validView(v: TeamView, side: number, data: Debrief, match: MatchRow): b
 export async function fetchDebrief(match: MatchRow): Promise<Debrief> {
   const data = await getJson(`/api/v1/matches/${encodeURIComponent(match.match_id)}/debrief`) as Debrief;
   if (data?.schema_version !== SCHEMA_VERSION || data.match_id !== match.match_id ||
+      data.competition !== match.competition || !validDate(data.date) || data.date !== match.kickoff_utc.slice(0, 10) ||
       !data.source || data.source !== match.provenance?.result ||
       !/^[a-f0-9]{64}$/.test(data.index_sha256) ||
       (data.season !== null && !/^\d{4}-\d{2}$/.test(data.season)) ||
@@ -150,9 +160,11 @@ export async function fetchDebrief(match: MatchRow): Promise<Debrief> {
       !data.teams.every((v, i) => validView(v, i, data, match))) {
     throw new ContractError("The debrief does not match this result.");
   }
-  // A partial historical add-on must not block the verified score.
-  if (data.research !== undefined && !validResearch(data.research, match, data)) {
-    return { ...data, research: undefined };
-  }
-  return data;
+  // Keep each verified side even if the other team's optional evidence is incomplete.
+  const { research, opponent_research: other } = data;
+  const primary = research && validResearch(research, match, data) ? research : undefined;
+  const opponent = other && research?.team === match.home_team && other.team === match.away_team &&
+    validResearch(other, match, data) && (!primary || (other.wyscout_id === primary.wyscout_id &&
+      other.half_time.every((n, i) => n === primary.half_time[i]))) ? other : undefined;
+  return { ...data, research: primary ?? opponent, opponent_research: primary && opponent };
 }

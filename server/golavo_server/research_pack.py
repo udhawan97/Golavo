@@ -38,34 +38,44 @@ def team_analytics(competition_id: str) -> dict[str, Any]:
     return artifact
 
 
-def debrief(result: dict[str, Any]) -> dict[str, Any] | None:
-    """Join only the verified Liverpool fixture, without touching the score comparison."""
+_DEBRIEF_PACKS = {
+    "Liverpool": "liverpool-2018",
+    "Brighton & Hove Albion": "clubs-2018",
+    "Manchester United": "clubs-2018",
+}
+
+
+def debrief(result: dict[str, Any], club: str) -> dict[str, Any] | None:
+    """Join one verified club perspective, without touching the score comparison."""
+    name = _DEBRIEF_PACKS.get(club)
     teams = [t["team"] for t in result["teams"]]
     if (
-        result["competition"] != "English Premier League"
+        name is None
+        or club not in teams
+        or result["competition"] != "English Premier League"
         or result["source"] != "openfootball-football-json"
         or result["season"] not in (None, "2017-18")
-        or "Liverpool" not in teams
         or not "2018-04-07" <= result["date"] <= "2018-05-13"
     ):
         return None
     from golavo_core.ingest.snapshot import validate_registered_pack
 
-    pack = resources.resource("packs", "wyscout-liverpool-2018")
+    pack = resources.resource("packs", f"wyscout-{name}")
     try:
         manifest = validate_registered_pack(
             pack,
             resources.resource("packs", "isolated.json"),
             expected_source_id="pappalardo-wyscout-events",
         )
-        data = json.loads((pack / "liverpool-2018.json").read_text(encoding="utf-8"))
+        data = json.loads((pack / f"{name}.json").read_text(encoding="utf-8"))
         if (
             data["source_id"] != manifest["source_id"]
             or data["license"] != "CC-BY-4.0"
             or data["era"] != "2017/18"
         ):
             return None
-        games = data["matches"]
+        # The original Liverpool-only pack predates the team field.
+        games = [g for g in data["matches"] if g.get("team", "Liverpool") == club]
         (game,) = (g for g in games if g["match_id"] == result["match_id"])
         if (
             game["date"] != result["date"]
@@ -78,7 +88,7 @@ def debrief(result: dict[str, Any]) -> dict[str, Any] | None:
             {
                 "date": g["date"],
                 "match_id": g["match_id"],
-                "opponent": g["away"] if g["home"] == "Liverpool" else g["home"],
+                "opponent": g["away"] if g["home"] == club else g["home"],
                 "centre": [p["team"]["centre"] for p in g["periods"]],
                 "completed": [p["team"]["completed"] for p in g["periods"]],
             }
@@ -102,13 +112,13 @@ def debrief(result: dict[str, Any]) -> dict[str, Any] | None:
                 )
         return {
             **game,
-            "team": "Liverpool",
+            "team": club,
             "source_id": data["source_id"],
             "license": data["license"],
             "era": data["era"],
             "previous": previous,
             "comparison": comparison or None,
         }
-    except (OSError, ValueError, KeyError, IndexError, TypeError):
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
         # A missing or unverified optional pack must never hide a valid recorded score.
         return None

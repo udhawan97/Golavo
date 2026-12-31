@@ -3,7 +3,7 @@ import type { DebriefResearch } from "../lib/debrief";
 
 const periods = ["Full match", "First half", "Second half"];
 
-export function LiverpoolResearch({ data }: { data: DebriefResearch }) {
+export function TeamResearch({ data }: { data: DebriefResearch }) {
   const [period, setPeriod] = useState(0);
   const [name, setName] = useState("");
   const view = data.periods[period];
@@ -13,10 +13,10 @@ export function LiverpoolResearch({ data }: { data: DebriefResearch }) {
   const roster = data.periods[0].players;
   const comparison = data.comparison?.[period];
   return (
-    <section className="debrief-research stack" aria-label="Liverpool tactical and player data">
+    <section className="debrief-research stack" aria-label={`${data.team} tactical and player data`}>
       <div className="debrief-toolbar">
         <div>
-          <p className="eyebrow">Liverpool · {data.era} research</p>
+          <p className="eyebrow">{data.team} · {data.era} research</p>
           <h3>Passing into the final third</h3>
         </div>
         <div className="debrief-switch" role="group" aria-label="Period">
@@ -26,7 +26,7 @@ export function LiverpoolResearch({ data }: { data: DebriefResearch }) {
       </div>
       <div className="debrief-body">
         <div className="stack">
-          <label className="field">Liverpool player
+          <label className="field">{data.team} player
             <select className="select" value={name} onChange={e => setName(e.target.value)}>
               <option value="">Whole team</option>
               {roster.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
@@ -71,7 +71,7 @@ export function LiverpoolResearch({ data }: { data: DebriefResearch }) {
       </div>
       {!name && prior.length > 0 && <details className="debrief-evidence">
         <summary>Earlier central entries · {periods[period].toLowerCase()}</summary>
-        {comparison && <p>Liverpool averaged {comparison.average} central entries in this period.</p>}
+        {comparison && <p>{data.team} averaged {comparison.average} central entries in this period.</p>}
         <ul>{prior.map(h => <li key={h.match_id}>
           <time dateTime={h.date}>{h.date}</time>
           <a href={`#/match/${h.match_id}`}>{h.opponent}</a>

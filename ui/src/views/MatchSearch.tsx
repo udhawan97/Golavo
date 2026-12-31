@@ -240,9 +240,12 @@ export function MatchSearch() {
                 {q}
               </button>
             ))}
-            {HAS_BACKEND && <a className="btn btn--ghost" href="#/match/m_00e972c3ad964f1a">
-              Liverpool v Brighton · 2018 debrief</a>}
           </div>
+          {HAS_BACKEND && <nav className="controls" aria-label="2018 match debriefs" style={{ justifyContent: "center" }}>
+            <a className="btn btn--ghost" href="#/match/m_00e972c3ad964f1a">Liverpool v Brighton · 2018 debrief</a>
+            <a className="btn btn--ghost" href="#/match/m_78edfba64a143e12">Brighton v Manchester United · 2018 debrief</a>
+            <a className="btn btn--ghost" href="#/match/m_ac2bcc2d5032549d">Manchester United v Watford · 2018 debrief</a>
+          </nav>}
         </div>
       )}
 

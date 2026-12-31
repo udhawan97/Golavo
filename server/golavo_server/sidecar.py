@@ -417,8 +417,12 @@ def _smoke_running(timeout: float, stop_event: threading.Event) -> int:
         context_match = context_get("/api/v1/matches/m_dd0b23e04619d47d/conditions")
         context_map = context_get("/api/v1/maps/world")
         debrief = context_get("/api/v1/matches/m_00e972c3ad964f1a/debrief")
-        if debrief.get("research", {}).get("wyscout_id") != 2500092:
-            raise ValueError("Liverpool historical debrief pack missing or unverifiable")
+        if (
+            debrief.get("research", {}).get("wyscout_id") != 2500092
+            or debrief["research"]["team"] != "Liverpool"
+            or debrief.get("opponent_research", {}).get("team") != "Brighton & Hove Albion"
+        ):
+            raise ValueError("Historical debrief packs missing or unverifiable")
     except Exception as exc:  # noqa: BLE001 (any failure => packaged context is broken)
         print(
             f"golavo-sidecar {__version__}: smoke FAILED — display context probe error ({exc})",

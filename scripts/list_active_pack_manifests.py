@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -14,13 +15,14 @@ def active_manifest_paths(root: Path) -> tuple[str, ...]:
     """Return repository-relative POSIX paths for every active manifest."""
     root = root.resolve()
     resolve = lambda declared: (root / declared).resolve()  # noqa: E731
-    paths: set[str] = set()
-    for registry_name in ("snapshots.json", "isolated.json"):
-        registry = root / "packs" / registry_name
-        for pack in active_packs(registry, resolve=resolve):
-            manifest = (pack.directory / "manifest.json").resolve()
-            paths.add(manifest.relative_to(root).as_posix())
-    return tuple(sorted(paths))
+    core = active_packs(root / "packs/snapshots.json", resolve=resolve)
+    directories = {pack.directory for pack in core}
+    # Isolated packs for the same league are complementary, not replacement snapshots.
+    isolated = json.loads((root / "packs/isolated.json").read_text(encoding="utf-8"))
+    directories.update(resolve(entry["pack"]) for entry in isolated["snapshots"])
+    return tuple(
+        sorted((d / "manifest.json").resolve().relative_to(root).as_posix() for d in directories)
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

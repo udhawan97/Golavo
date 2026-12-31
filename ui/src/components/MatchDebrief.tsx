@@ -4,7 +4,7 @@ import type { MatchRow } from "../lib/contract";
 import { useDataGenerationRevision } from "../lib/data-refresh-context";
 import { fetchDebrief, type Debrief } from "../lib/debrief";
 import { useAsync } from "../lib/hooks";
-import { LiverpoolResearch } from "./DebriefResearch";
+import { TeamResearch } from "./DebriefResearch";
 
 const leagues = ["English Premier League", "Bundesliga", "Serie A", "La Liga", "Ligue 1"];
 const periods = { first: "before half-time", second: "after half-time", full: "over the full match" };
@@ -47,6 +47,7 @@ function DebriefPanel({ match }: { match: MatchRow }) {
 function Report({ data }: { data: Debrief }) {
   const [side, setSide] = useState(data.research?.team === data.teams[1].team ? 1 : 0);
   const { team, change, prior_count: count } = data.teams[side];
+  const research = [data.research, data.opponent_research].find(r => r?.team === team);
   const half = data.half_time;
   const skipped = change ? count - change.history.length : 0;
   return <>
@@ -85,8 +86,7 @@ function Report({ data }: { data: Debrief }) {
       <p className="small muted">We compare goals scored and conceded in up to five previous league matches and highlight the largest gap from the average. A comparison by half needs at least three earlier half-time scores.</p>
     </details>}
     <p className="small muted">Scores alone cannot establish tactical causes. Source · {data.source} · index <code>{data.index_sha256.slice(0, 12)}</code></p>
-    {data.research && (data.research.team === team
-      ? <LiverpoolResearch data={data.research} />
-      : <p className="small muted">This historical sample covers Liverpool players only.</p>)}
+    {research ? <TeamResearch key={team} data={research} /> :
+      data.research && <p className="small muted">Player data for this match covers {data.research.team} only.</p>}
   </>;
 }

@@ -1,8 +1,9 @@
-"""Rebuild Liverpool's six 2017/18 debriefs from local, pinned Wyscout data.
+"""Rebuild 2017/18 league debriefs from local, pinned Wyscout data.
 
 Use the four files at https://ndownloader.figshare.com/files/{file_id} from
 Pappalardo and Massucco, https://doi.org/10.6084/m9.figshare.c.4415000.v5
-(CC BY 4.0). Run python scripts/build_debrief_research.py INPUT_DIRECTORY.
+(CC BY 4.0). Run python scripts/build_debrief_research.py INPUT_DIRECTORY
+for Liverpool or add --clubs for Brighton and Manchester United.
 Only grouped counts, substitution minutes and public short names are exported.
 """
 
@@ -18,6 +19,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 OUTPUT = Path(__file__).resolve().parents[1] / "packs/wyscout-liverpool-2018/liverpool-2018.json"
+CLUBS_OUTPUT = OUTPUT.parents[1] / "wyscout-clubs-2018/clubs-2018.json"
 SOURCES = {
     "events.zip": (14464685, "877e015b716ffdeea18f04418e3f24fed307ed03c37ff305cabe1f47c4822a45"),
     "matches.zip": (14464622, "c8f92bb7533e5c127e043cee764c991b5c25b4f5e70a65be931baae0b1765ce9"),
@@ -26,6 +28,7 @@ SOURCES = {
 }
 # Wyscout match → reviewed openfootball-football-json ID, date, home, away, final.
 CLUB = 1612
+ADDED_CLUBS = (1651, 1611)  # Brighton & Hove Albion, Manchester United
 FIXTURES = {
     2500043: ("m_8500cff75431bdc7", "2018-04-07", "Everton", "Liverpool", [0, 0]),
     2500052: ("m_30844f755492a160", "2018-04-14", "Liverpool", "Bournemouth", [3, 0]),
@@ -33,6 +36,46 @@ FIXTURES = {
     2500072: ("m_5507087688d3db16", "2018-04-28", "Liverpool", "Stoke City", [0, 0]),
     2500082: ("m_0b93b7ef73afc07f", "2018-05-06", "Chelsea", "Liverpool", [1, 0]),
     2500092: ("m_00e972c3ad964f1a", "2018-05-13", "Liverpool", "Brighton & Hove Albion", [4, 0]),
+    2500050: (
+        "m_9c76b6d9ccab4fbf",
+        "2018-04-14",
+        "Crystal Palace",
+        "Brighton & Hove Albion",
+        [3, 2],
+    ),
+    2500061: (
+        "m_9247deee4d6f36e4",
+        "2018-04-17",
+        "Brighton & Hove Albion",
+        "Tottenham Hotspur",
+        [1, 1],
+    ),
+    2500069: ("m_93d7d781850dc88e", "2018-04-28", "Burnley", "Brighton & Hove Albion", [0, 0]),
+    2500081: (
+        "m_78edfba64a143e12",
+        "2018-05-04",
+        "Brighton & Hove Albion",
+        "Manchester United",
+        [1, 0],
+    ),
+    2500024: (
+        "m_e4fd98562aa93513",
+        "2018-05-09",
+        "Manchester City",
+        "Brighton & Hove Albion",
+        [3, 1],
+    ),
+    2500053: (
+        "m_4e0f7509d0784561",
+        "2018-04-15",
+        "Manchester United",
+        "West Bromwich Albion",
+        [0, 1],
+    ),
+    2500059: ("m_fbc02a8de764b776", "2018-04-18", "Bournemouth", "Manchester United", [0, 2]),
+    2500073: ("m_000d529770309408", "2018-04-29", "Manchester United", "Arsenal", [2, 1]),
+    2500028: ("m_881c7361d456d850", "2018-05-10", "West Ham United", "Manchester United", [0, 0]),
+    2500093: ("m_ac2bcc2d5032549d", "2018-05-13", "Manchester United", "Watford", [1, 0]),
 }
 FIELDS = (
     "passes",
@@ -49,11 +92,11 @@ FIELDS = (
 )
 
 
-def _events(path: Path) -> dict[int, list]:
-    # Decode one record at a time so only six games' events are materialised.
+def _events(path: Path, match_ids: set[int]) -> dict[int, list]:
+    # Keep each selected fixture once, even when both teams have a debrief.
     with ZipFile(path) as archive:
         data = archive.read("events_England.json").decode()
-    selected = {mid: [] for mid in FIXTURES}
+    selected = {mid: [] for mid in match_ids}
     decoder = json.JSONDecoder()
     start = re.compile(r"[,\s]*")
     offset = 1
@@ -112,7 +155,9 @@ def _sum(rows: list) -> dict:
     return {field: sum(row[field] for row in rows) for field in FIELDS}
 
 
-def _match(game: dict, events: list, teams: dict, names: dict) -> dict:
+def _match(game: dict, events: list, teams: dict, names: dict, club: int | None = None) -> dict:
+    if club is None:
+        club = CLUB
     mid = game["wyId"]
     match_id, date, home, away, final = FIXTURES[mid]
     sides = sorted(game["teamsData"].values(), key=lambda t: t["side"] != "home")
@@ -122,7 +167,7 @@ def _match(game: dict, events: list, teams: dict, names: dict) -> dict:
         or game["status"] != "Played"
         or game["duration"] != "Regular"
         or [t["side"] for t in sides] != ["home", "away"]
-        or CLUB not in ids
+        or club not in ids
         or [teams[i] for i in ids] != [home, away]
         or [t["score"] for t in sides] != final
     ):
@@ -134,7 +179,7 @@ def _match(game: dict, events: list, teams: dict, names: dict) -> dict:
         or {e["teamId"] for e in events} != set(ids)
     ):
         raise ValueError("Inconsistent event set")
-    roster = _roster(sides[ids.index(CLUB)]["formation"], names)
+    roster = _roster(sides[ids.index(club)]["formation"], names)
     halves = {
         "1H": {p: dict.fromkeys(FIELDS, 0) for p, r in roster.items() if r["on"] < 45},
         "2H": {
@@ -157,7 +202,7 @@ def _match(game: dict, events: list, teams: dict, names: dict) -> dict:
                 score[side] += 1
                 if period == "1H":
                     half[side] += 1
-            if e["teamId"] != CLUB or (not shot and e["eventId"] != 8):
+            if e["teamId"] != club or (not shot and e["eventId"] != 8):
                 continue
             stats = halves[period].get(e["playerId"])
             if stats is None:
@@ -187,7 +232,7 @@ def _match(game: dict, events: list, teams: dict, names: dict) -> dict:
     }
 
 
-def build(directory: Path) -> dict:
+def build(directory: Path, *, clubs: bool = False) -> dict:
     for name, (_, expected) in SOURCES.items():
         with (directory / name).open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
@@ -203,34 +248,50 @@ def build(directory: Path) -> dict:
     }
     with ZipFile(directory / "matches.zip") as archive:
         games = json.loads(archive.read("matches_England.json"))
-    selected = sorted(
-        (
-            g
-            for g in games
-            if g["competitionId"] == 364 and g["seasonId"] == 181150 and str(CLUB) in g["teamsData"]
-        ),
-        key=itemgetter("dateutc"),
-    )
-    if len(selected) != 38 or [g["wyId"] for g in selected[-6:]] != list(FIXTURES):
-        raise ValueError("Unexpected Liverpool season")
-    events = _events(directory / "events.zip")
+    season = [g for g in games if g["competitionId"] == 364 and g["seasonId"] == 181150]
+    selected = []
+    for club in ADDED_CLUBS if clubs else (CLUB,):
+        schedule = sorted(
+            (g for g in season if str(club) in g["teamsData"]), key=itemgetter("dateutc")
+        )
+        reviewed = {mid for mid, row in FIXTURES.items() if teams[club] in row[2:4]}
+        if (
+            len(schedule) != 38
+            or len(reviewed) != 6
+            or {g["wyId"] for g in schedule[-6:]} != reviewed
+        ):
+            raise ValueError(f"Unexpected {teams[club]} season")
+        selected.extend((club, g) for g in schedule[-6:])
+    events = _events(directory / "events.zip", {g["wyId"] for _, g in selected})
+    matches = []
+    for club, game in selected:
+        record = _match(game, events[game["wyId"]], teams, names, club)
+        if clubs:
+            record["team"] = teams[club]
+        matches.append(record)
     return {
         "source_id": "pappalardo-wyscout-events",
         "license": "CC-BY-4.0",
         "era": "2017/18",
-        "matches": [_match(g, events[g["wyId"]], teams, names) for g in selected[-6:]],
+        "matches": matches,
     }
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument(
+        "--clubs", action="store_true", help="Build the Brighton and Man United pack"
+    )
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    payload = json.dumps(build(args.directory), ensure_ascii=False, separators=(",", ": "))
+    output = args.output or (CLUBS_OUTPUT if args.clubs else OUTPUT)
+    payload = json.dumps(
+        build(args.directory, clubs=args.clubs), ensure_ascii=False, separators=(",", ": ")
+    )
     # Keep one line per match header, period and player for review.
     for key, indent in (("match_id", 2), ("team", 4), ("name", 6)):
         token = '{"' + key + '":'
         payload = payload.replace(token, "\n" + " " * indent + token)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_bytes((payload + "\n").encode())
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes((payload + "\n").encode())
