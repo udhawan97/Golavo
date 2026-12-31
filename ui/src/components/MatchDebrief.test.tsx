@@ -124,7 +124,18 @@ it("opens on Liverpool away, distinguishing absent players from zero actions", a
   expect(div.textContent).not.toContain("averaged");
 });
 
+it("rejects a swap of two players’ counts even when the team totals still agree", async () => {
+  const periods = structuredClone(sample.matches[5].periods);
+  const [a, b] = periods[1].players;
+  [a.stats, b.stats] = [b.stats, a.stats];
+  await pilot(5, {periods});
+  expect(div.querySelector("table")).not.toBeNull();
+  expect(div.querySelector("select")).toBeNull();
+});
+
 it.each([{source_id:"other"}, {home:"Other"}, {match_id:"m_other"}, {date:"2018-05-12"},
+  {previous:[{match_id:{toString:null}}]}, {previous:[{match_id:"m_8500cff75431bdc7",
+    opponent:"Everton",date:{toString:null}}]},
   {periods:sample.matches[0].periods}, {comparison:[24,13,11]}, {periods:[{},null,{}]},
   {periods:sample.matches[5].periods.map(p => ({...p, players: p.players.slice(1)}))}])(
   "discards bad research without losing the result (%#)", async patch => {

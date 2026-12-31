@@ -60,7 +60,8 @@ function validPeriod(p: Period) {
   return p && validStats(p.team) && Array.isArray(p.players) &&
     p.players.length >= 11 && p.players.length <= 14 &&
     p.players.every(v => v && typeof v.name === "string" && v.name.trim() && goals(v.on) &&
-      (v.off === null || (goals(v.off) && v.off >= v.on)) && validStats(v.stats)) &&
+      v.on <= 120 && (v.off === null || (goals(v.off) && v.off > v.on && v.off <= 120)) &&
+      validStats(v.stats)) &&
     new Set(p.players.map(v => v.name)).size === p.players.length &&
     counts.every(k => p.players.reduce((n, v) => n + v.stats[k], 0) === p.team[k]);
 }
@@ -81,8 +82,20 @@ function validResearch(r: DebriefResearch, match: MatchRow, d: Debrief) {
   const side = r.home === r.team ? 0 : 1;
   if (full.team.goals !== d.full_time[side] || first.team.goals !== r.half_time[side] ||
       !counts.every(k => full.team[k] === first.team[k] + second.team[k])) return false;
+  // Totals alone would still reconcile if two players' half-by-half records were swapped.
+  if (full.players.filter(p => p.on === 0).length !== 11 ||
+      first.players.length !== full.players.filter(p => p.on < 45).length ||
+      second.players.length !== full.players.filter(p => p.off === null || p.off > 45).length ||
+      !full.players.every(p => {
+        const samePlayer = (v: Player) => v.name === p.name && v.on === p.on && v.off === p.off;
+        const a = first.players.find(samePlayer);
+        const b = second.players.find(samePlayer);
+        return !!a === (p.on < 45) && !!b === (p.off === null || p.off > 45) &&
+          counts.every(k => p.stats[k] === (a?.stats[k] ?? 0) + (b?.stats[k] ?? 0));
+      })) return false;
   const prior = r.previous;
   if (!Array.isArray(prior) || prior.length > 5 || !prior.every((h, i) => h &&
+      typeof h.match_id === "string" && typeof h.date === "string" &&
       /^m_[a-f0-9]{16}$/.test(h.match_id) && h.match_id !== r.match_id &&
       typeof h.opponent === "string" && h.opponent.trim() && h.opponent !== r.team &&
       /^2018-0[45]-\d\d$/.test(h.date) && h.date < r.date && (!i || prior[i-1].date < h.date) &&

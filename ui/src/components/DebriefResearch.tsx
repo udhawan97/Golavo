@@ -41,7 +41,7 @@ export function LiverpoolResearch({ data }: { data: DebriefResearch }) {
               {!player && comparison &&
                 <p>That’s <strong>{comparison.per_100.toFixed(1)}</strong> central entries per 100 completed
                   passes, compared with <strong>{comparison.prior_per_100.toFixed(1)}</strong> across the
-                  same period in the previous {prior.length} matches.</p>}
+                  same period in the previous {prior.length} league matches.</p>}
               {stats.entries > 0 && <p className="small muted">{stats.level_entries
                 ? `With scores level, ${stats.level_centre} of ${stats.level_entries} ended centrally.`
                 : "No completed entries while the scores were level."}</p>}
