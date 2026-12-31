@@ -94,10 +94,29 @@ average goals scored or conceded. It compares halves when the selected match and
 three earlier matches have recorded splits. Otherwise it compares full matches. Expand the
 comparison to see the opponents, dates and counts.
 
-If the season is unknown or there are fewer than three earlier results, the debrief shows
-scores only. Coverage varies with the installed data. A small sample can show when scoring
+If the season is unknown or there are fewer than three earlier results, the scoring section
+shows the recorded result without a comparison. A small sample can show when scoring
 changed, but cannot tell you which tactical decision caused it. Generating a debrief leaves
 the pre-kickoff Replay, saved forecasts and track record unchanged.
+
+#### Explore Liverpool’s final six league matches of 2017/18
+
+Clear the match search and filters. Choose **Liverpool v Brighton · 2018 debrief**,
+then **Generate debrief**. Select a half or player to see pass completion,
+shots, goals and where completed passes into the final third ended.
+Expand **Earlier central entries** to open the other five fixtures.
+
+The pitch divides destinations into three lanes. An entry starts outside the
+final third and ends inside it. Counts exclude carries and separately coded
+restarts. The comparison uses the same period in at least three earlier sample
+games. The rate is central entries per 100 completed passes. The earlier rate
+uses the combined totals from those matches. While scores are level, both teams have scored the same number of goals
+immediately before the pass. Playing time and score state can affect the totals.
+
+Only Liverpool has player data. The [historical source](/Golavo/data/sources/#isolated-attributed-research)
+identifies the season independently of the score provider. If the fixture, source,
+score or pack integrity cannot be verified, the historical section stays hidden.
+No player totals are inferred for other teams, seasons or matches.
 
 ### Casual and Expert
 

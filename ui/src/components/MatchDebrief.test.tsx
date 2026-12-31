@@ -6,6 +6,7 @@ import { SCHEMA_VERSION, type MatchRow } from "../lib/contract";
 import { DATA_GENERATION_CHANGED_EVENT } from "../lib/data-refresh-context";
 import { getJson } from "../lib/api";
 import { MatchDebrief } from "./MatchDebrief";
+import sample from "../../../packs/wyscout-liverpool-2018/liverpool-2018.json";
 
 vi.mock("../lib/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("../lib/api")>(),
@@ -54,6 +55,84 @@ async function click(name: string) {
   const button = [...div.querySelectorAll("button")].find(node => node.textContent === name);
   await act(async () => button!.click());
 }
+
+async function selectPlayer(name: string) {
+  const select = div.querySelector("select")!;
+  select.value = name;
+  await act(async () => { select.dispatchEvent(new Event("change", {bubbles:true})); });
+}
+
+async function pilot(i: number, patch = {}) {
+  const game = sample.matches[i];
+  const source = "openfootball-football-json";
+  const previous = sample.matches.slice(0, i).map(g => ({
+    match_id: g.match_id, date: g.date, opponent: g.home === "Liverpool" ? g.away : g.home,
+    centre: g.periods.map(p => p.team.centre),
+    completed: g.periods.map(p => p.team.completed),
+  }));
+  const research = {
+    ...game, source_id: sample.source_id, era: sample.era, license: sample.license,
+    team: "Liverpool", previous, comparison: i < 3 ? null : game.periods.map(({team}, j) => {
+      const centre = previous.reduce((sum, h) => sum + h.centre[j], 0);
+      const completed = previous.reduce((sum, h) => sum + h.completed[j], 0);
+      return {average: centre/i, per_100: 100*team.centre/team.completed, prior_per_100: 100*centre/completed};
+    }), ...patch,
+  };
+  get.mockResolvedValueOnce({
+    ...response, match_id: game.match_id, full_time: game.full_time, half_time: game.half_time,
+    season: null, source, research,
+    teams: [game.home, game.away].map(team => ({team, prior_count: 0, change: null})),
+  });
+  await render({...match, match_id: game.match_id, home_team: game.home, away_team: game.away,
+    home_score: game.full_time[0], away_score: game.full_time[1], kickoff_utc: game.date+"T00:00:00Z",
+    provenance: {identity: source, result: source}});
+  await click("Generate debrief");
+}
+
+it("keeps the six-match comparison separate from the unavailable scoring baseline", async () => {
+  await pilot(5);
+  expect(div.textContent).toContain("24 of 73");
+  expect(div.textContent).toContain("12.6");
+  expect(div.textContent).toContain("6 of 20");
+  await click("First half");
+  expect(div.textContent).toContain("4.5 central entries per 100 completed passes, compared with 1.8");
+  await click("Full match");
+  expect(div.textContent).toContain("CC BY 4.0");
+  expect(div.querySelectorAll("a")).toHaveLength(5);
+  await selectPlayer("J. Henderson");
+  expect(div.textContent).toContain("3 of 21");
+  expect(div.textContent).not.toContain("12.6");
+  await click("First half");
+  expect(div.textContent).toContain("2 of 10");
+  await click("Second half");
+  expect(div.textContent).toContain("1 of 11");
+  await click("Brighton & Hove Albion");
+  expect(div.querySelector("select")).toBeNull();
+  expect(get).toHaveBeenCalledTimes(1);
+});
+
+it("opens on Liverpool away, distinguishing absent players from zero actions", async () => {
+  await pilot(4);
+  expect(div.textContent).toContain("10 of 73");
+  await selectPlayer("J. Henderson");
+  expect(div.textContent).toContain("Came on at 59");
+  await click("First half");
+  expect(div.textContent).toContain("did not play");
+  expect(div.querySelector("figure")).toBeNull();
+  await pilot(0);
+  expect(div.textContent).toContain("7 of 49");
+  expect(div.textContent).not.toContain("averaged");
+});
+
+it.each([{source_id:"other"}, {home:"Other"}, {match_id:"m_other"}, {date:"2018-05-12"},
+  {periods:sample.matches[0].periods}, {comparison:[24,13,11]}, {periods:[{},null,{}]},
+  {periods:sample.matches[5].periods.map(p => ({...p, players: p.players.slice(1)}))}])(
+  "discards bad research without losing the result (%#)", async patch => {
+    await pilot(5, patch);
+    expect(div.querySelector("table")).not.toBeNull();
+    expect(div.querySelector("select")).toBeNull();
+  },
+);
 
 it("only requests a completed result on demand and switches teams without refetching", async () => {
   get.mockResolvedValue(response);

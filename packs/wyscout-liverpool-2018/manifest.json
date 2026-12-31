@@ -1,0 +1,54 @@
+{
+  "attribution": "Luca Pappalardo and Emanuele Massucco (2019). Soccer match event dataset, collected by Wyscout. CC BY 4.0.",
+  "citation_key": "pappalardo2019dataset",
+  "competition": "English Premier League",
+  "coverage": {
+    "matches": 6,
+    "season": "2017/18",
+    "team": "Liverpool"
+  },
+  "files": [
+    {
+      "name": "ATTRIBUTION.md",
+      "sha256": "a662808d75c45fa05ed873341abfee7fa0a1be91b897546f5a9631138c55fe71"
+    },
+    {
+      "name": "LICENSE.md",
+      "sha256": "44225da830a50da7d03b26098f98fc7808206e82b29e33ddec3fab95c3054067"
+    },
+    {
+      "name": "liverpool-2018.json",
+      "sha256": "b7e040532b19bc646cb10aeca506f7080928854963d04cceccc76bf92810275b"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "license_class": "research-pack",
+  "modifications": "Selected fixtures and aggregated Liverpool team and player events by period, score state and final-third destination. Public short names and substitution minutes only.",
+  "retrieved_at_utc": "2026-12-31T10:26:05Z",
+  "schema_version": "0.2.0",
+  "source_files": [
+    {
+      "figshare_file_id": 14464685,
+      "name": "events.zip",
+      "sha256": "877e015b716ffdeea18f04418e3f24fed307ed03c37ff305cabe1f47c4822a45"
+    },
+    {
+      "figshare_file_id": 14464622,
+      "name": "matches.zip",
+      "sha256": "c8f92bb7533e5c127e043cee764c991b5c25b4f5e70a65be931baae0b1765ce9"
+    },
+    {
+      "figshare_file_id": 15073721,
+      "name": "players.json",
+      "sha256": "877a111cb1005b73df5645e9338bd74fb4b496bace2fbc545a72abb3b73efa2e"
+    },
+    {
+      "figshare_file_id": 15073697,
+      "name": "teams.json",
+      "sha256": "9f7a4a3b3d92c0be33f40613ad6e6eb4316c3b9771ec74c61a22c9b8ece23a4d"
+    }
+  ],
+  "source_id": "pappalardo-wyscout-events",
+  "upstream_ref": "doi:10.6084/m9.figshare.c.4415000.v5",
+  "url": "https://figshare.com/collections/Soccer_match_event_dataset/4415000/5"
+}

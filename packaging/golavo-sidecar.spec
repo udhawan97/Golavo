@@ -129,15 +129,14 @@ if os.path.isfile(_signature_marker):
     datas += [(_signature_marker, "packs")]
 _isolated_path = os.path.join(ROOT, "packs", "isolated.json")
 datas += [(_isolated_path, "packs")]
-_research = next(
-    e for e in _json.load(open(_isolated_path))["snapshots"]
-    if str(e["source_id"]) == "pappalardo-wyscout-events"
-)["pack"]
-datas += [
-    (path, _research)
-    for path in glob.glob(os.path.join(ROOT, _research, "*"))
-    if os.path.isfile(path)
-]
+for _entry in _json.load(open(_isolated_path))["snapshots"]:
+    if _entry["source_id"] == "pappalardo-wyscout-events":
+        _research = _entry["pack"]
+        datas += [
+            (path, _research)
+            for path in glob.glob(os.path.join(ROOT, _research, "*"))
+            if os.path.isfile(path)
+        ]
 _fjelstul = next(
     e for e in _json.load(open(_isolated_path))["snapshots"]
     if str(e["source_id"]) == "fjelstul-worldcup"

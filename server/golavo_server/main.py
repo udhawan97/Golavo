@@ -2792,6 +2792,8 @@ def match_debrief(match_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=409, detail="match index changed") from exc
     if result is None:
         raise HTTPException(status_code=404, detail="match not found")
+    if evidence := research_pack.debrief(result):
+        result["research"] = evidence
     return result
 
 

@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MatchRow, SourceKind } from "../lib/contract";
-import { ApiError, fetchCompetitions, searchMatches } from "../lib/api";
+import { ApiError, fetchCompetitions, HAS_BACKEND, searchMatches } from "../lib/api";
 import { utcDate } from "../lib/format";
 import { useAsync, useDebouncedValue } from "../lib/hooks";
 import { InfoIcon, SearchIcon } from "../components/icons";
@@ -240,6 +240,8 @@ export function MatchSearch() {
                 {q}
               </button>
             ))}
+            {HAS_BACKEND && <a className="btn btn--ghost" href="#/match/m_00e972c3ad964f1a">
+              Liverpool v Brighton · 2018 debrief</a>}
           </div>
         </div>
       )}

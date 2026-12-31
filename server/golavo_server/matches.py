@@ -1155,6 +1155,8 @@ def match_debrief(match_id: str) -> dict[str, Any] | None:
         "schema_version": SCHEMA_VERSION,
         "match_id": match_id,
         "season": season,
+        "date": row.date.date().isoformat(),
+        "competition": row.competition,
         "index_sha256": snapshot.fingerprint,
         "source": source,
         "full_time": full,

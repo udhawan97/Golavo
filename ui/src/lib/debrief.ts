@@ -12,6 +12,28 @@ type Comparison = {
 };
 
 type TeamView = { team: string; prior_count: number; change: Comparison | null };
+const counts = ["passes", "completed", "attempted", "entries", "left", "centre", "right",
+  "shots", "goals", "level_entries", "level_centre"] as const;
+type Stats = Record<typeof counts[number], number>;
+type Player = { name: string; on: number; off: number | null; stats: Stats };
+type Period = { team: Stats; players: Player[] };
+export type DebriefResearch = {
+  source_id: "pappalardo-wyscout-events";
+  license: "CC-BY-4.0";
+  team: "Liverpool";
+  era: "2017/18";
+  wyscout_id: number;
+  match_id: string;
+  date: string;
+  home: string;
+  away: string;
+  full_time: Score;
+  half_time: Score;
+  periods: Period[];
+  previous: { match_id: string; date: string; opponent: string; centre: number[]; completed: number[] }[];
+  comparison: { average: number; per_100: number; prior_per_100: number }[] | null;
+};
+
 export type Debrief = {
   schema_version: typeof SCHEMA_VERSION;
   match_id: string;
@@ -21,10 +43,66 @@ export type Debrief = {
   full_time: Score;
   half_time: Score | null;
   teams: [TeamView, TeamView];
+  research?: DebriefResearch;
 };
 
 const goals = (x: number) => Number.isSafeInteger(x) && x >= 0;
 const score = (x: Score) => Array.isArray(x) && x.length === 2 && x.every(goals);
+
+function validStats(s: Stats) {
+  return s && counts.every(k => goals(s[k])) && s.completed <= s.passes &&
+    s.entries <= s.completed && s.entries <= s.attempted && s.attempted <= s.passes &&
+    s.left + s.centre + s.right === s.entries && s.goals <= s.shots &&
+    s.level_entries <= s.entries && s.level_centre <= Math.min(s.level_entries, s.centre);
+}
+
+function validPeriod(p: Period) {
+  return p && validStats(p.team) && Array.isArray(p.players) &&
+    p.players.length >= 11 && p.players.length <= 14 &&
+    p.players.every(v => v && typeof v.name === "string" && v.name.trim() && goals(v.on) &&
+      (v.off === null || (goals(v.off) && v.off >= v.on)) && validStats(v.stats)) &&
+    new Set(p.players.map(v => v.name)).size === p.players.length &&
+    counts.every(k => p.players.reduce((n, v) => n + v.stats[k], 0) === p.team[k]);
+}
+
+function validResearch(r: DebriefResearch, match: MatchRow, d: Debrief) {
+  if (!r || r.source_id !== "pappalardo-wyscout-events" || r.license !== "CC-BY-4.0" ||
+      r.era !== "2017/18" || r.team !== "Liverpool" || !goals(r.wyscout_id) ||
+      (d.season !== null && d.season !== "2017-18") ||
+      match.competition !== "English Premier League" || d.source !== "openfootball-football-json" ||
+      r.match_id !== match.match_id || r.date !== match.kickoff_utc.slice(0, 10) ||
+      r.date < "2018-04-07" || r.date > "2018-05-13" ||
+      r.home !== match.home_team || r.away !== match.away_team || ![r.home, r.away].includes(r.team) ||
+      !score(r.full_time) || !score(r.half_time) ||
+      r.full_time.some((n, i) => n !== d.full_time[i] || r.half_time[i] > n ||
+        (d.half_time && r.half_time[i] !== d.half_time[i])) ||
+      !Array.isArray(r.periods) || r.periods.length !== 3 || !r.periods.every(validPeriod)) return false;
+  const [full, first, second] = r.periods;
+  const side = r.home === r.team ? 0 : 1;
+  if (full.team.goals !== d.full_time[side] || first.team.goals !== r.half_time[side] ||
+      !counts.every(k => full.team[k] === first.team[k] + second.team[k])) return false;
+  const prior = r.previous;
+  if (!Array.isArray(prior) || prior.length > 5 || !prior.every((h, i) => h &&
+      /^m_[a-f0-9]{16}$/.test(h.match_id) && h.match_id !== r.match_id &&
+      typeof h.opponent === "string" && h.opponent.trim() && h.opponent !== r.team &&
+      /^2018-0[45]-\d\d$/.test(h.date) && h.date < r.date && (!i || prior[i-1].date < h.date) &&
+      Array.isArray(h.centre) && h.centre.length === 3 && h.centre.every(goals) &&
+      Array.isArray(h.completed) && h.completed.length === 3 &&
+      h.completed.every((n, j) => goals(n) && n > 0 && h.centre[j] <= n) &&
+      h.completed[0] === h.completed[1] + h.completed[2] && h.centre[0] === h.centre[1] + h.centre[2]) ||
+      new Set(prior.map(h => h.match_id)).size !== prior.length) return false;
+  const comparison = r.comparison;
+  const rounded = (v: number, actual: number) => Number.isFinite(v) && Math.abs(v - actual) < 0.050001;
+  return prior.length < 3 ? comparison === null : Array.isArray(comparison) && comparison.length === 3 &&
+    comparison.every((v, i) => {
+      const centre = prior.reduce((n, h) => n + h.centre[i], 0);
+      const completed = prior.reduce((n, h) => n + h.completed[i], 0);
+      const team = r.periods[i].team;
+      return v && rounded(v.average, centre / prior.length) &&
+        rounded(v.per_100, 100 * team.centre / team.completed) &&
+        rounded(v.prior_per_100, 100 * centre / completed);
+    });
+}
 
 function validView(v: TeamView, side: number, data: Debrief, match: MatchRow): boolean {
   if (!v || v.team !== (side === 0 ? match.home_team : match.away_team) ||
@@ -58,6 +136,10 @@ export async function fetchDebrief(match: MatchRow): Promise<Debrief> {
       !Array.isArray(data.teams) || data.teams.length !== 2 ||
       !data.teams.every((v, i) => validView(v, i, data, match))) {
     throw new ContractError("The debrief does not match this result.");
+  }
+  // A partial historical add-on must not block the verified score.
+  if (data.research !== undefined && !validResearch(data.research, match, data)) {
+    return { ...data, research: undefined };
   }
   return data;
 }

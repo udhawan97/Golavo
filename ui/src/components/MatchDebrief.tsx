@@ -4,6 +4,7 @@ import type { MatchRow } from "../lib/contract";
 import { useDataGenerationRevision } from "../lib/data-refresh-context";
 import { fetchDebrief, type Debrief } from "../lib/debrief";
 import { useAsync } from "../lib/hooks";
+import { LiverpoolResearch } from "./DebriefResearch";
 
 const leagues = ["English Premier League", "Bundesliga", "Serie A", "La Liga", "Ligue 1"];
 const periods = { first: "before half-time", second: "after half-time", full: "over the full match" };
@@ -44,7 +45,7 @@ function DebriefPanel({ match }: { match: MatchRow }) {
 }
 
 function Report({ data }: { data: Debrief }) {
-  const [side, setSide] = useState(0);
+  const [side, setSide] = useState(data.research?.team === data.teams[1].team ? 1 : 0);
   const { team, change, prior_count: count } = data.teams[side];
   const half = data.half_time;
   const skipped = change ? count - change.history.length : 0;
@@ -64,7 +65,7 @@ function Report({ data }: { data: Debrief }) {
             {change.period === "full" ? " matches" : " matches with half-time scores"} in {data.season}.</p>
           {skipped > 0 && <p className="small muted">{skipped} earlier {skipped === 1 ? "match lacked a half-time score." : "matches lacked half-time scores."}</p>}
         </> : <p>{!data.season
-          ? "The source doesn’t identify a season for this result. Only the recorded scores are shown."
+          ? "The results source gives no season, so there’s no scoring comparison."
           : `${team} have ${count} earlier league ${count === 1 ? "result" : "results"} in ${data.season}. A comparison needs at least three.`}</p>}
       </div>
       <table aria-label="Goals by half">
@@ -84,5 +85,8 @@ function Report({ data }: { data: Debrief }) {
       <p className="small muted">We compare goals scored and conceded in up to five previous league matches and highlight the largest gap from the average. A comparison by half needs at least three earlier half-time scores.</p>
     </details>}
     <p className="small muted">Scores alone cannot establish tactical causes. Source · {data.source} · index <code>{data.index_sha256.slice(0, 12)}</code></p>
+    {data.research && (data.research.team === team
+      ? <LiverpoolResearch data={data.research} />
+      : <p className="small muted">This historical sample covers Liverpool players only.</p>)}
   </>;
 }

@@ -63,9 +63,16 @@ The Fjelstul World Cup Database is pinned under CC-BY-SA-4.0 and read only by th
 and history-archive layers. It covers the women's 1991–2019 and men's 1930–2022 records;
 neither category enters the match index or forecast engine. The compact
 Pappalardo/Wyscout CC-BY-4.0 pack contains team-level summaries for
-seven competition/era slices; raw events and player identities do not ship. Both remain
+seven competition/era slices. Those summaries exclude player identities. Both remain
 outside the core match index and model training. Golavo's disclosed “research xT” is a
 12×8 transition calculation, not observed xG.
+
+Match Debrief draws on a separate six-match Liverpool sample from
+[Pappalardo and Massucco (2019), collected by Wyscout](https://doi.org/10.6084/m9.figshare.c.4415000.v5).
+Golavo groups team and player actions by half, destination and score state
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The sample includes public short names and substitution minutes. It excludes
+raw events and player IDs and stays outside the match index and forecast engine.
 
 Optional match research is source-selected, not an ingestion feed. Wikimedia discovery
 may suggest pages or entities; after explicit selection Golavo captures permitted source text, URL,

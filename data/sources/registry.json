@@ -647,7 +647,7 @@
       "fields": "1,941 historical matches, 3,251,294 events, and 4,299 players (2017/18 big-five leagues + WC2018 + Euro2016): events, matches, players, teams, referees",
       "attribution": "Event data: Pappalardo et al., Sci Data 6:236 (2019), CC BY 4.0 (collected by Wyscout).",
       "verified": "2026-07-15",
-      "notes": "Vendored isolated derived pack: seven competition-and-era team summaries covering 1,941 matches and 3,251,294 events. Never blended into live models or simulations and never labeled 'observed xG'. Raw events and player identities are not redistributed; attribution and modification notices ship inside the pack."
+      "notes": "Seven isolated competition-era team summaries cover 1,941 matches and 3,251,294 events. A separate Liverpool 2017/18 debrief pack contains team and player aggregates, public short names and substitution minutes from six fixtures. Neither ships raw events or player IDs. Both include credit and modification notices and stay outside models and simulations."
     },
     {
       "source_id": "skillcorner-opendata",
