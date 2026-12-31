@@ -2779,6 +2779,22 @@ async def remove_match_pick(match_id: str) -> dict[str, Any]:
     return _pick_envelope(match_id, now_utc=now, pick=None)
 
 
+@app.get("/api/v1/matches/{match_id}/debrief")
+def match_debrief(match_id: str) -> dict[str, Any]:
+    """Read one completed fixture independently of the sealed forecast and its replay."""
+    try:
+        result = matches.match_debrief(match_id)
+    except matches.MatchIndexUnavailable as exc:
+        raise HTTPException(status_code=503, detail="match index unavailable") from exc
+    except matches.DebriefUnavailable as exc:
+        raise HTTPException(status_code=422, detail="no confirmed league result") from exc
+    except matches.RetryGeneration as exc:
+        raise HTTPException(status_code=409, detail="match index changed") from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="match not found")
+    return result
+
+
 @app.get("/api/v1/matches/{match_id}/notebook")
 def match_notebook(match_id: str) -> dict[str, Any]:
     """Serve the deterministic Commentator's Notebook for one match.

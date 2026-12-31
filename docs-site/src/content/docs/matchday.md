@@ -82,6 +82,23 @@ Either way you get:
   home/draw/away split in the probability mass beyond that grid.
 - An honest **abstain** state when either side has too little history to model.
 
+### Match debrief
+
+Open a completed match from the English Premier League, Bundesliga, La Liga, Serie A or
+Ligue 1 with the local engine connected. Choose **Generate debrief** and select either team.
+The table shows goals in each half and the final score. Missing half-time scores stay blank.
+
+For matches with a source season identifier, the debrief checks up to five earlier results
+from the same league, season and source. It highlights the largest change from that team's
+average goals scored or conceded. It compares halves when the selected match and at least
+three earlier matches have recorded splits. Otherwise it compares full matches. Expand the
+comparison to see the opponents, dates and counts.
+
+If the season is unknown or there are fewer than three earlier results, the debrief shows
+scores only. Coverage varies with the installed data. A small sample can show when scoring
+changed, but cannot tell you which tactical decision caused it. Generating a debrief leaves
+the pre-kickoff Replay, saved forecasts and track record unchanged.
+
 ### Casual and Expert
 
 Both modes keep the same chapter order and forecast values. **Casual** is a concise editorial
