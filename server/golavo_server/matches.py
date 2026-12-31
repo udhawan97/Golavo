@@ -1141,7 +1141,8 @@ def match_debrief(match_id: str) -> dict[str, Any] | None:
             )
         ].sort_values("date")
         if (
-            prior.upstream_fixture_key.duplicated().any()
+            (prior.home_team == prior.away_team).any()
+            or prior.upstream_fixture_key.duplicated().any()
             or prior.match_id.duplicated().any()
             or prior.duplicated(["date", "home_team", "away_team"]).any()
             or any(_fixture_season(game) != season for _, game in prior.iterrows())

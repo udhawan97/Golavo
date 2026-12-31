@@ -10,9 +10,11 @@ const periods = { first: "before half-time", second: "after half-time", full: "o
 
 export function MatchDebrief({ match }: { match: MatchRow }) {
   const revision = useDataGenerationRevision();
+  const cutoff = match.kickoff_precision === "exact" ? Date.now() : new Date().setUTCHours(0, 0, 0, 0);
   if (!HAS_BACKEND || !match.is_complete || !match.provenance?.result ||
+      match.provenance.identity !== match.provenance.result ||
       match.source_kind !== "club" || !leagues.includes(match.competition) ||
-      !(Date.parse(match.kickoff_utc) < Date.now())) return null;
+      !(Date.parse(match.kickoff_utc) < cutoff)) return null;
   return <DebriefPanel key={`${match.match_id}-${revision}`} match={match} />;
 }
 

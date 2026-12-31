@@ -17,7 +17,7 @@ const match: MatchRow = {
   match_id: "m_recorded", home_team: "West", away_team: "East", home_score: 0,
   away_score: 3, kickoff_utc: "2024-09-15T13:00:00Z", kickoff_precision: "exact",
   is_complete: true, source_kind: "club", competition: "English Premier League",
-  source_id: "openfootball-football-json", provenance: { result: source },
+  source_id: "openfootball-football-json", provenance: { identity: source, result: source },
   country: "England", neutral: false, city: null, forecasts: [],
 };
 const response = {
@@ -57,7 +57,10 @@ async function click(name: string) {
 
 it("only requests a completed result on demand and switches teams without refetching", async () => {
   get.mockResolvedValue(response);
+  const today = new Date().toISOString().slice(0, 10);
   for (const patch of [{is_complete: false}, {kickoff_utc: "2099-09-15T13:00:00Z"},
+                       {provenance: {identity: "other", result: source}},
+                       {kickoff_utc: today + "T00:00:00Z", kickoff_precision: "day" as const},
                        {provenance: {}}, {competition: "Friendly"}]) {
     await render({...match, ...patch});
     expect(div.querySelector("button")).toBeNull();
@@ -77,6 +80,12 @@ it("only requests a completed result on demand and switches teams without refetc
 });
 
 it.each([{source:"other"}, {full_time:[0,2]}, {half_time:[0,4]}, {match_id:"other"},
+         {half_time:null, teams:[
+           {...response.teams[0], change:{...response.teams[0].change, goals:null}}, response.teams[1],
+         ]},
+         {teams:[{...response.teams[0], change:{...response.teams[0].change,
+           history:response.teams[0].change!.history.map(h => ({...h, opponent:"West"})),
+         }}, response.teams[1]]},
          {index_sha256:""}, {teams:[response.teams[1], response.teams[0]]}])(
   "rejects mismatched data and allows retry for %o", async patch => {
     get.mockResolvedValueOnce({...response, ...patch}).mockResolvedValueOnce(response);

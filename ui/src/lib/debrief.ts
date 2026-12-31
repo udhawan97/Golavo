@@ -34,7 +34,7 @@ function validView(v: TeamView, side: number, data: Debrief, match: MatchRow): b
   if (!data.season || !c || !["first", "second", "full"].includes(c.period) ||
       !["scored", "conceded"].includes(c.action) || typeof c.tied !== "boolean" ||
       !Array.isArray(c.history) || c.history.length < 3 || c.history.length > v.prior_count ||
-      !c.history.every(h => h && typeof h.opponent === "string" && h.opponent.trim() &&
+      !c.history.every(h => h && typeof h.opponent === "string" && h.opponent.trim() && h.opponent !== v.team &&
         /^\d{4}-\d{2}-\d{2}$/.test(h.date) && h.date < match.kickoff_utc.slice(0, 10) &&
         goals(h.goals))) return false;
   const i = c.action === "scored" ? side : 1 - side;
@@ -42,7 +42,7 @@ function validView(v: TeamView, side: number, data: Debrief, match: MatchRow): b
   const expected = c.period === "full" ? data.full_time[i] :
     first === undefined ? null : c.period === "first" ? first : data.full_time[i] - first;
   const average = c.history.reduce((a, h) => a + h.goals, 0) / c.history.length;
-  return c.goals === expected && Number.isFinite(c.average) && Math.abs(average - c.average) < 0.005;
+  return expected !== null && c.goals === expected && Number.isFinite(c.average) && Math.abs(average - c.average) < 0.005;
 }
 
 export async function fetchDebrief(match: MatchRow): Promise<Debrief> {

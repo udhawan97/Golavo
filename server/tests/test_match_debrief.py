@@ -120,6 +120,11 @@ def test_untrusted_result_is_unavailable(rows, update, monkeypatch, tmp_path):
     assert request(rows, monkeypatch, tmp_path).status_code == 422
 
 
+def test_self_play_cannot_supply_a_comparison(rows, monkeypatch, tmp_path):
+    rows[0] = game(1, "Reds", "Reds", (0, 9), (0, 0))
+    assert request(rows, monkeypatch, tmp_path).status_code == 422
+
+
 def test_duplicate_or_retired_index_is_never_served(rows, monkeypatch, tmp_path):
     assert request(rows + [rows[4]], monkeypatch, tmp_path).status_code == 422
     assert request(rows[:4], monkeypatch, tmp_path).status_code == 404
